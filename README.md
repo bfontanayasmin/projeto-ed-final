@@ -1,6 +1,6 @@
 # projeto-ed-final
 
-Projeto final da disciplina de Estrutura de Dados: um ambiente local de dados, montado com Docker, para processar os registros de acidentes nas rodovias federais brasileiras (2023 a 2026, dados da PRF).
+Projeto final da disciplina de Engenharia de Dados: um ambiente local de dados, montado com Docker, para processar os registros de acidentes nas rodovias federais brasileiras (2023 a 2026, dados da PRF).
 
 O ambiente junta quatro peças:
 
@@ -159,8 +159,16 @@ O caminho acima supõe que o CSV foi copiado para `lake/`, que é a pasta montad
 
 ## Próximos passos
 
-- [ ] Preencher o `Dockerfile` e o `requirements.txt`
-- [ ] Criar a pasta `scripts/` com os jobs Spark
-- [ ] Configurar o Spark para ler e gravar no MinIO (`s3a://`, `hadoop-aws`)
-- [ ] Carregar os CSVs no PostgreSQL de origem
-- [ ] Adicionar um `.env.example` ao repositório
+- [x] Preencher o `Dockerfile` e o `requirements.txt`
+- [x] Criar a pasta `scripts/` com os jobs Spark
+- [x] Configurar o Spark para ler e gravar no MinIO (`s3a://`, `hadoop-aws`)
+- [x] Carregar os CSVs no PostgreSQL de origem
+- [x] Adicionar um `.env.example` ao repositório
+- [x] Job da camada silver (bronze → `s3a://silver/`)
+- [x] Job da camada gold (OBT em `s3a://gold/prf/obt_acidentes/`)
+- [ ] Gravar a camada Landing no formato bruto (CSV)
+- [ ] Gravar as camadas Bronze, Silver e Gold em Delta Lake
+- [ ] Implementar SCD tipo 2 nas dimensões e carga incremental nos fatos
+- [ ] Configurar a orquestração e o agendamento da pipeline
+- [ ] Definir quatro KPIs e duas métricas e construir o dashboard de uma página
+- [ ] Publicar a documentação com MkDocs
