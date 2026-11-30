@@ -1,20 +1,29 @@
-"""Copia as 18 tabelas normalizadas do schema prf (Postgres de origem) para a
-camada bronze do data lake no MinIO, em Delta Lake.
+"""Extrai as 18 tabelas normalizadas do schema prf (Postgres de origem) para a
+camada landing do data lake no MinIO, no formato bruto original: CSV.
 
-Destino: s3a://bronze/prf/<tabela>/   (tabela Delta: Parquet + _delta_log)
+Destino: s3a://landing/prf/<tabela>/data_carga=<AAAA-MM-DD>/
+             part-*.csv      dados, com cabeçalho, UTF-8, separador ","
+             _schema.json    tipos das colunas na origem (o CSV não guarda tipos)
 
-No Airflow é a task "extracao_postgres_para_bronze" da DAG pipeline_acidentes_prf.
+Cada dia de carga fica numa pasta própria, então a landing guarda o histórico
+das extrações. Rodar de novo no mesmo dia substitui a pasta daquele dia.
+
+No Airflow é a task "extracao_postgres_para_landing" da DAG pipeline_acidentes_prf,
+que passa a data lógica da execução em --data-carga.
 
 Execução (de dentro do WSL/Ubuntu, na pasta do projeto):
     docker exec ed-spark-master /opt/spark/bin/spark-submit \
-        --master spark://spark-master:7077 /opt/spark-apps/postgres_para_bronze.py
+        --master spark://spark-master:7077 /opt/spark-apps/postgres_para_landing.py [--data-carga AAAA-MM-DD]
 """
+import argparse
 import os
+from datetime import date
 
 from pyspark.sql import SparkSession
-from pyspark.sql import functions as F
 
-from lake_utils import gravar_delta
+from lake_utils import gravar_csv_landing, ler_csv_landing
+
+LANDING = "s3a://landing/prf"
 
 TABELAS = [
     # domínio e hierarquia
@@ -35,8 +44,22 @@ PARTICIONAMENTO = {
 }
 
 
+def pasta_landing(tabela, data_carga):
+    return f"{LANDING}/{tabela}/data_carga={data_carga}"
+
+
+def argumentos():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--data-carga", default=date.today().isoformat(),
+                        help="dia da extração, no formato AAAA-MM-DD (padrão: hoje)")
+    args = parser.parse_args()
+    date.fromisoformat(args.data_carga)  # falha cedo se a data vier errada
+    return args
+
+
 def main():
-    spark = SparkSession.builder.appName("postgres_para_bronze").getOrCreate()
+    args = argumentos()
+    spark = SparkSession.builder.appName("postgres_para_landing").getOrCreate()
 
     jdbc_url = "jdbc:postgresql://{host}:{port}/{db}".format(
         host=os.environ.get("POSTGRES_HOST", "postgres"),
@@ -67,10 +90,11 @@ def main():
                           .option("upperBound", str(limites["hi"]))
                           .option("numPartitions", "4"))
 
-        df = leitor.load().withColumn("_ingerido_em", F.current_timestamp())
-        destino = f"s3a://bronze/prf/{tabela}"
-        total = gravar_delta(df, destino).count()
-        print(f"[bronze] prf.{tabela:<24} -> {destino} ({total} linhas)")
+        destino = pasta_landing(tabela, args.data_carga)
+        gravar_csv_landing(leitor.load(), destino)
+        # Lê de volta o CSV gravado: confere que ele abre com os tipos da origem
+        total = ler_csv_landing(spark, destino).count()
+        print(f"[landing] prf.{tabela:<24} -> {destino} ({total} linhas)")
 
     spark.stop()
 

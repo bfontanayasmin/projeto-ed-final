@@ -14,7 +14,7 @@ Execução (de dentro do WSL/Ubuntu, na pasta do projeto):
 from pyspark.sql import SparkSession
 
 from lake_utils import e_tabela_delta
-from postgres_para_bronze import TABELAS as TABELAS_BRONZE
+from postgres_para_landing import TABELAS as TABELAS_BRONZE
 
 TABELAS = (
     [f"s3a://bronze/prf/{t}" for t in TABELAS_BRONZE]
