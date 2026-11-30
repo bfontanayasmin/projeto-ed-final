@@ -2,53 +2,62 @@
 
 ## Ferramentas e responsabilidades
 
-A configuração Docker do repositório reúne PostgreSQL, MinIO e Apache Spark.
+A configuração Docker do repositório reúne PostgreSQL, MinIO, Apache Spark com Delta Lake e Apache Airflow.
 
 | Componente | Papel no projeto |
 |---|---|
 | Docker e Docker Compose | Executar e organizar os serviços em containers |
-| PostgreSQL | Armazenar o banco de origem normalizado |
-| MinIO | Armazenar os arquivos e as camadas do Data Lake |
-| Apache Spark | Processar os dados entre as camadas |
-| Delta Lake | Formato planejado para as tabelas Bronze, Silver e Gold |
+| PostgreSQL | Armazenar o banco de origem normalizado (schema `prf`, 18 tabelas em 3FN) |
+| MinIO | Armazenar as camadas do Data Lake (buckets `bronze`, `silver` e `gold`) |
+| Apache Spark 3.5.6 | Processar os dados entre as camadas (1 master e 1 worker) |
+| Delta Lake 3.2.1 | Formato das tabelas Bronze, Silver e Gold (Parquet + `_delta_log`) |
+| Apache Airflow 2.10.5 | Orquestrar a pipeline na DAG `pipeline_acidentes_prf` |
 | Databricks | Previsto para disponibilizar os dados tratados para consumo |
 
-A integração entre o MinIO e o Databricks está em definição. A ferramenta de orquestração e o agendamento serão documentados após a definição do grupo.
-
-## Fluxo planejado
+## Fluxo implementado
 
 ```mermaid
 flowchart TD
-    A["CSV públicos da PRF"] --> B["PostgreSQL: banco normalizado"]
-    B --> C["MinIO: Landing em CSV"]
-    C --> D["MinIO: Bronze em Delta"]
-    D --> E["MinIO: Silver em Delta"]
-    E --> F["MinIO: Gold em Delta"]
-    F --> G["Consumo e dashboard"]
+    A["CSV públicos da PRF"] -->|"COPY + ETL 3FN (initdb do Postgres)"| B["PostgreSQL: schema prf"]
+    B -->|"task extracao_postgres_para_bronze"| D["MinIO: Bronze em Delta"]
+    D -->|"task transformacao_bronze_para_silver"| E["MinIO: Silver em Delta"]
+    E -->|"task transformacao_silver_para_gold"| F["MinIO: Gold (OBT) em Delta"]
+    F -->|"task validacao_delta_lake"| G["Conferência do formato Delta"]
+    F --> H["Consumo e dashboard"]
 ```
 
-O diagrama apresenta o fluxo pretendido. As etapas de ingestão, tratamento e consumo serão detalhadas conforme a implementação e os testes avançarem.
+A carga dos CSVs no PostgreSQL fica fora do Airflow: ela roda sozinha na primeira subida do container, pelos scripts de `scripts/sql` montados em `/docker-entrypoint-initdb.d`. Do PostgreSQL em diante, cada camada é uma task da mesma DAG.
+
+## Orquestração no Airflow
+
+A DAG `pipeline_acidentes_prf` (`airflow/dags/pipeline_acidentes_prf.py`) tem quatro tasks em sequência:
+
+| Task | Job Spark | O que faz |
+|---|---|---|
+| `extracao_postgres_para_bronze` | `scripts/postgres_para_bronze.py` | Lê as 18 tabelas do schema `prf` via JDBC e grava cada uma em Delta na bronze |
+| `transformacao_bronze_para_silver` | `scripts/bronze_para_silver.py` | Desnormaliza a bronze em 3 tabelas (acidente, veículo, envolvido) |
+| `transformacao_silver_para_gold` | `scripts/silver_para_gold.py` | Monta a OBT `obt_acidentes` e confere os totais contra a silver |
+| `validacao_delta_lake` | `scripts/validar_delta.py` | Roda `DESCRIBE DETAIL` / `DESCRIBE HISTORY` nas 22 tabelas e falha se alguma não for Delta |
+
+- **Agendamento:** `@daily`, sem catchup e com no máximo uma execução por vez. A DAG é criada pausada.
+- **Falhas:** cada task tenta de novo uma vez, depois de 2 minutos. Se uma task falhar, as seguintes não rodam.
+- **Execução:** cada task roda `spark-submit` no container `ed-spark-master`, contra o cluster `spark://spark-master:7077`. O Airflow fala com o Docker pelo serviço `docker-proxy`, que só libera a API de containers e exec. A saída do Spark aparece no log da task.
 
 ## Camadas do Data Lake
 
-| Camada | Finalidade planejada |
-|---|---|
-| Landing | Receber a extração das tabelas do PostgreSQL em CSV |
-| Bronze | Preservar os dados da extração em tabelas Delta e registrar metadados de ingestão |
-| Silver | Aplicar tipos, padronizações e regras de qualidade |
-| Gold | Organizar dimensões e fatos para análise e consumo pelo dashboard |
+| Camada | Caminho | Formato | Conteúdo |
+|---|---|---|---|
+| Bronze | `s3a://bronze/prf/<tabela>/` | Delta | Cópia fiel das 18 tabelas do schema `prf`, com a coluna `_ingerido_em` |
+| Silver | `s3a://silver/prf/{acidente,veiculo,envolvido}/` | Delta, particionado por `ano` | Uma tabela por grão, com descrições no lugar dos ids, contagens de vítimas e padronização de valores |
+| Gold | `s3a://gold/prf/obt_acidentes/` | Delta, particionado por `ano` | OBT com 1 linha por pessoa envolvida e colunas de contagem 0/1 para somar sem duplicar |
 
-A importação dos arquivos públicos para o PostgreSQL prepara o banco de origem. A extração desse banco para a Landing é uma etapa posterior da pipeline.
+Cada execução grava uma nova versão de cada tabela no `_delta_log`, então o histórico fica disponível com `DESCRIBE HISTORY` e time travel (`VERSION AS OF`).
 
 ## Próximas definições
 
 A documentação será complementada com:
 
-- Nomes dos buckets, tabelas e caminhos utilizados.
-- Regras de qualidade aplicadas na Silver.
-- Modelo analítico da Gold.
 - Histórico das dimensões com SCD tipo 2 e carga incremental dos fatos.
-- Dependências, agendamento e tratamento de falhas da pipeline.
 - Quatro KPIs, duas métricas e dashboard de uma página.
-- Procedimento completo de execução e evidências dos resultados.
-
+- Integração com o Databricks para consumo.
+- Evidências dos resultados da execução.

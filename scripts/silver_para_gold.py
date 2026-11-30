@@ -36,6 +36,9 @@ Exemplos (Spark SQL / Databricks):
   SELECT uf, br, trecho_km_inicio, SUM(conta_acidente) AS acidentes, SUM(pessoa_obito) AS mortos
   FROM obt_acidentes WHERE br IS NOT NULL GROUP BY uf, br, trecho_km_inicio ORDER BY mortos DESC;
 
+Origem e destino são tabelas Delta. No Airflow é a task "transformacao_silver_para_gold"
+da DAG pipeline_acidentes_prf.
+
 Execução (de dentro do WSL/Ubuntu, na pasta do projeto):
     docker exec ed-spark-master /opt/spark/bin/spark-submit \
         --master spark://spark-master:7077 /opt/spark-apps/silver_para_gold.py
@@ -43,6 +46,8 @@ Execução (de dentro do WSL/Ubuntu, na pasta do projeto):
 from pyspark.sql import SparkSession
 from pyspark.sql import Window
 from pyspark.sql import functions as F
+
+from lake_utils import gravar_delta, ler_delta
 
 SILVER = "s3a://silver/prf"
 GOLD = "s3a://gold/prf"
@@ -78,7 +83,7 @@ def main():
     spark.conf.set("spark.sql.sources.partitionOverwriteMode", "static")
 
     # --- silver, com prefixo nas medidas de cada grão ---------------------------
-    acidente = (spark.read.parquet(f"{SILVER}/acidente")
+    acidente = (ler_delta(spark, f"{SILVER}/acidente")
                 .drop("tracado_via_lista", "_processado_em")
                 .withColumnRenamed("qtd_veiculos", "acidente_qtd_veiculos")
                 .withColumnRenamed("qtd_envolvidos", "acidente_qtd_envolvidos")
@@ -87,13 +92,13 @@ def main():
                 .withColumnRenamed("feridos_graves", "acidente_feridos_graves")
                 .withColumnRenamed("mortos", "acidente_mortos"))
 
-    veiculo = (spark.read.parquet(f"{SILVER}/veiculo")
+    veiculo = (ler_delta(spark, f"{SILVER}/veiculo")
                .select("id_veiculo", "id_acidente", "tipo_veiculo", "fabricante", "modelo",
                        "ano_fabricacao", "idade_veiculo", "faixa_idade_veiculo",
                        F.col("qtd_envolvidos").alias("veiculo_qtd_envolvidos"),
                        F.col("mortos").alias("veiculo_mortos")))
 
-    envolvido = (spark.read.parquet(f"{SILVER}/envolvido")
+    envolvido = (ler_delta(spark, f"{SILVER}/envolvido")
                  .select("id_pessoa", "id_acidente", "id_veiculo", "tipo_envolvido",
                          "estado_fisico", "idade", "faixa_etaria", "sexo"))
 
@@ -145,10 +150,9 @@ def main():
            .select(*COLUNAS_OBT))
 
     destino = f"{GOLD}/{NOME_OBT}"
-    obt.write.mode("overwrite").partitionBy("ano").parquet(destino)
+    gravada = gravar_delta(obt, destino, particionar_por="ano")
 
     # --- conferência: a OBT tem de reproduzir os totais da silver ----------------
-    gravada = spark.read.parquet(destino)
     totais = gravada.agg(F.count("*").alias("linhas"),
                          F.sum("conta_acidente").alias("acidentes"),
                          F.sum("conta_veiculo").alias("veiculos"),

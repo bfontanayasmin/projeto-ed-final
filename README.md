@@ -20,11 +20,12 @@ flowchart TD
 
 O Apache Spark será responsável pelo processamento dos dados entre as camadas. O Databricks está previsto para disponibilizar os dados tratados para consumo; a integração com o MinIO está em definição. A ferramenta de orquestração e o agendamento serão documentados após a definição do grupo.
 
-O ambiente junta quatro peças:
+O ambiente junta cinco peças:
 
 - **PostgreSQL:** banco de dados de origem.
-- **MinIO:** object storage que faz o papel de data lake.
+- **MinIO:** object storage que faz o papel de data lake, com as tabelas em **Delta Lake**.
 - **Apache Spark:** cluster com um master e um worker para o processamento.
+- **Apache Airflow:** orquestra a pipeline numa DAG, com uma task por camada.
 - **Datasets:** os CSVs de acidentes, já versionados no repositório.
 
 > **Status:** em desenvolvimento. O `docker-compose.yml` configura os serviços, e os scripts SQL de normalização já estão no repositório. O `Dockerfile` e o `requirements.txt` ainda estão vazios, e os jobs de processamento da pipeline serão adicionados nas próximas etapas.
@@ -36,21 +37,29 @@ CSVs (Datasets/) ──COPY──▶ Postgres staging ──ETL 3FN──▶ Pos
             s3a://gold/prf/obt_acidentes/ ◀──Spark── s3a://silver/prf/{acidente,veiculo,envolvido}/ ◀──Spark──┘
 ```
 
-| Camada | Onde | Modelo |
-|---|---|---|
-| Bronze | `s3a://bronze/prf/<tabela>/` | Cópia fiel das 18 tabelas 3FN do schema `prf` |
-| Silver | `s3a://silver/prf/{acidente,veiculo,envolvido}/` | 3 tabelas desnormalizadas, uma por grão |
-| Gold | `s3a://gold/prf/obt_acidentes/` | OBT (One Big Table): uma tabela larga, 1 linha por pessoa envolvida |
+| Camada | Onde | Formato | Modelo |
+|---|---|---|---|
+| Bronze | `s3a://bronze/prf/<tabela>/` | Delta | Cópia fiel das 18 tabelas 3FN do schema `prf` |
+| Silver | `s3a://silver/prf/{acidente,veiculo,envolvido}/` | Delta, particionado por `ano` | 3 tabelas desnormalizadas, uma por grão |
+| Gold | `s3a://gold/prf/obt_acidentes/` | Delta, particionado por `ano` | OBT (One Big Table): uma tabela larga, 1 linha por pessoa envolvida |
 
-> **Status:** o Postgres sobe já com os CSVs carregados e normalizados (schema `prf`, 18 tabelas). O MinIO cria os buckets `bronze`, `silver` e `gold`, e o job `postgres_para_bronze.py` copia as 18 tabelas para a camada bronze em Parquet. Os jobs `bronze_para_silver.py` e `silver_para_gold.py` montam a silver e a gold (OBT).
+A carga dos CSVs no Postgres acontece sozinha na primeira subida do container. Do Postgres em diante, a pipeline é a DAG `pipeline_acidentes_prf` do Airflow:
+
+```
+extracao_postgres_para_bronze ──▶ transformacao_bronze_para_silver ──▶ transformacao_silver_para_gold ──▶ validacao_delta_lake
+```
+
+> **Status:** o Postgres sobe já com os CSVs carregados e normalizados (schema `prf`, 18 tabelas). O MinIO cria os buckets `bronze`, `silver` e `gold`. A DAG do Airflow roda os jobs Spark de cada camada e, no fim, confere que as 22 tabelas do data lake estão em Delta.
 
 ## Estrutura do projeto
 
 ```
 projeto-ed-final/
-├── docker-compose.yml          # PostgreSQL, MinIO, Spark master e Spark worker
-├── Dockerfile                  # imagem do Spark com hadoop-aws (s3a) e driver JDBC do Postgres
-├── conf/spark-defaults.conf    # endpoint do MinIO para o s3a
+├── docker-compose.yml          # PostgreSQL, MinIO, Spark (master e worker) e Airflow
+├── Dockerfile                  # imagem do Spark com hadoop-aws (s3a), driver JDBC do Postgres e Delta Lake
+├── conf/spark-defaults.conf    # endpoint do MinIO para o s3a e extensão do Delta
+├── airflow/dags/
+│   └── pipeline_acidentes_prf.py  # DAG: extração → silver → gold → validação Delta
 ├── requirements.txt            # dependências Python para desenvolver os jobs fora do container
 ├── .env.example                # modelo do .env
 ├── .gitignore
@@ -71,6 +80,8 @@ projeto-ed-final/
 │   ├── postgres_para_bronze.py # job: schema prf (Postgres) → s3a://bronze/prf/
 │   ├── bronze_para_silver.py   # job: bronze → s3a://silver/prf/ (acidente, veiculo, envolvido)
 │   ├── silver_para_gold.py     # job: silver → s3a://gold/prf/obt_acidentes/ (OBT)
+│   ├── validar_delta.py        # job: confere que todas as tabelas do MinIO estão em Delta
+│   ├── lake_utils.py           # funções comuns de leitura/gravação Delta
 │   └── sql/                    # montada no Postgres em /docker-entrypoint-initdb.d
 │       ├── 01_ddl_schema_prf.sql
 │       ├── 02_carga_staging.sql        # COPY dos 4 CSVs para staging.acidentes_raw
@@ -91,10 +102,15 @@ Todos os containers ficam na rede `ed-network` e se enxergam pelo nome do servi�
 | `minio` | `ed-minio` | `soldevelo/minio:2026.7` | `9000` (API S3), `9001` (console) | Data lake (buckets `bronze`, `silver`, `gold`) |
 | `spark-master` | `ed-spark-master` | `ed-spark:3.5.6` (build do `Dockerfile`) | `8080` (UI), `7077` (master) | Coordena o cluster Spark |
 | `spark-worker` | `ed-spark-worker` | `ed-spark:3.5.6` | `8081` (UI) | Executa as tarefas (2 cores, 2 GB) |
+| `airflow-webserver` | `ed-airflow-webserver` | `apache/airflow:2.10.5-python3.12` | `8085` (UI) | Interface do Airflow |
+| `airflow-scheduler` | `ed-airflow-scheduler` | `apache/airflow:2.10.5-python3.12` | - | Agenda e executa as tasks da DAG (LocalExecutor) |
+| `airflow-init` | `ed-airflow-init` | `apache/airflow:2.10.5-python3.12` | - | Cria o banco do Airflow e o usuário admin, depois termina |
+| `airflow-db` | `ed-airflow-db` | `postgres:16` | - | Metadados do Airflow (separado do banco de origem) |
+| `docker-proxy` | `ed-docker-proxy` | `tecnativa/docker-socket-proxy:v0.5.0` | - | Deixa o Airflow rodar `spark-submit` no `ed-spark-master`, liberando só a API de containers e exec |
 
 Volumes:
 
-- **Volumes nomeados:** `postgres_data` e `minio_data`, onde ficam os dados persistidos do banco e do data lake.
+- **Volumes nomeados:** `postgres_data` e `minio_data`, onde ficam os dados persistidos do banco e do data lake, e `airflow_db_data` / `airflow_logs`, do Airflow.
 - **Pastas do host montadas no Postgres:** `./Datasets` em `/datasets` (somente leitura) e `./scripts/sql` em `/docker-entrypoint-initdb.d`.
 - **Pastas do host montadas no master e no worker:** `./scripts` em `/opt/spark-apps` e `./lake` em `/opt/spark-data`.
 
@@ -103,6 +119,8 @@ Como as peças se conectam:
 - **Carga do Postgres:** na **primeira** subida, com o volume `postgres_data` vazio, o Postgres roda os scripts de `scripts/sql` em ordem alfabética: `01_ddl` → `02_carga_staging` → `02_etl` → `03_validacao`. A carga leva de 3 a 4 minutos. Nas subidas seguintes os dados já estão no volume e nada é recarregado.
 - **Spark → MinIO:** o `s3a://` aponta para `http://minio:9000` (em `conf/spark-defaults.conf`). O usuário e a senha vêm de `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`, que o compose preenche com `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD`.
 - **Spark → Postgres:** os jobs leem `POSTGRES_HOST`, `POSTGRES_DB`, `POSTGRES_USER` e `POSTGRES_PASSWORD` do ambiente do container.
+- **Delta Lake:** os jars `delta-spark` e `delta-storage` 3.2.1 (linha compatível com o Spark 3.5) entram na imagem pelo `Dockerfile`, e o `spark-defaults.conf` liga a extensão `DeltaSparkSessionExtension` e o `DeltaCatalog`. Cada tabela no MinIO tem os arquivos Parquet e a pasta `_delta_log/` com o histórico de versões.
+- **Airflow → Spark:** cada task da DAG roda `spark-submit` dentro do `ed-spark-master` (o mesmo comando dos passos manuais abaixo), pela API do Docker exposta pelo `docker-proxy`. A saída do Spark vai para o log da task, e a task falha se o job falhar.
 
 ## Como rodar
 
@@ -129,6 +147,7 @@ MINIO_ROOT_PASSWORD=troque_esta_senha
 - **`POSTGRES_PASSWORD`:** obrigatória. Sem ela o compose não sobe.
 - **`POSTGRES_DB` e `POSTGRES_USER`:** opcionais, os valores padrão são os do exemplo acima.
 - **`MINIO_ROOT_USER` e `MINIO_ROOT_PASSWORD`:** não têm valor padrão no compose, então precisam estar no `.env`. Com senha de menos de 8 caracteres o MinIO não sobe e fica repetindo `Adding local Minio host to 'mc' configuration...` no log.
+- **`AIRFLOW_ADMIN_USER`, `AIRFLOW_ADMIN_PASSWORD` e `AIRFLOW_SECRET_KEY`:** opcionais. Sem eles, o login da interface do Airflow é `airflow` / `airflow`. O usuário é criado pelo `airflow-init` só se ainda não existir.
 
 ### 2. Subir os serviços
 
@@ -164,17 +183,47 @@ O esperado é `268392`.
 | API S3 do MinIO | http://localhost:9000 (`http://minio:9000` de dentro da rede) |
 | Spark Master UI | http://localhost:8080 |
 | Spark Worker UI | http://localhost:8081 |
+| Airflow | http://localhost:8085 (login `AIRFLOW_ADMIN_USER` / `AIRFLOW_ADMIN_PASSWORD`, padrão `airflow` / `airflow`) |
 | PostgreSQL | `localhost:5090` (`postgres:5432` de dentro da rede; a porta do host pode ser trocada com `POSTGRES_HOST_PORT` no `.env`) |
 
-### 4. Copiar o Postgres para a camada bronze
+### 4. Rodar a pipeline pelo Airflow
+
+A DAG `pipeline_acidentes_prf` fica em `airflow/dags/` e é agendada para rodar todo dia (`@daily`, sem catchup). Ela é criada **pausada**. Para rodar:
+
+1. Abra http://localhost:8085 e entre com o usuário do Airflow.
+2. Ative a DAG `pipeline_acidentes_prf` no botão ao lado do nome.
+3. Clique em **Trigger DAG** (▶).
+
+Ou pela linha de comando:
+
+```bash
+docker exec ed-airflow-scheduler airflow dags unpause pipeline_acidentes_prf
+```
+
+```bash
+docker exec ed-airflow-scheduler airflow dags trigger pipeline_acidentes_prf
+```
+
+| Task | Job | O que faz |
+|---|---|---|
+| `extracao_postgres_para_bronze` | `postgres_para_bronze.py` | Lê as 18 tabelas do schema `prf` via JDBC e grava em Delta na bronze |
+| `transformacao_bronze_para_silver` | `bronze_para_silver.py` | Monta as 3 tabelas da silver |
+| `transformacao_silver_para_gold` | `silver_para_gold.py` | Monta a OBT da gold e confere os totais contra a silver |
+| `validacao_delta_lake` | `validar_delta.py` | Roda `DESCRIBE DETAIL` / `DESCRIBE HISTORY` nas 22 tabelas e falha se alguma não for Delta |
+
+A pipeline completa leva alguns minutos. O log de cada task (com a saída do Spark) fica no Airflow, em **Grid → task → Logs**.
+
+Os passos 5 e 6 abaixo rodam os mesmos jobs na mão, sem o Airflow, o que é útil para testar um job isolado.
+
+### 5. Copiar o Postgres para a camada bronze (manual)
 
 ```bash
 docker exec -it ed-spark-master /opt/spark/bin/spark-submit --master spark://spark-master:7077 /opt/spark-apps/postgres_para_bronze.py
 ```
 
-O job lê as 18 tabelas do schema `prf` e grava cada uma em Parquet em `s3a://bronze/prf/<tabela>/`, com a coluna extra `_ingerido_em`. Ao final de cada tabela ele imprime uma linha `[bronze] prf.<tabela> -> ... (N linhas)`. A execução leva cerca de 1 minuto, e o resultado aparece no console do MinIO, no bucket `bronze`.
+O job lê as 18 tabelas do schema `prf` e grava cada uma como tabela Delta em `s3a://bronze/prf/<tabela>/`, com a coluna extra `_ingerido_em`. Ao final de cada tabela ele imprime uma linha `[bronze] prf.<tabela> -> ... (N linhas)`. A execução leva cerca de 1 minuto, e o resultado aparece no console do MinIO, no bucket `bronze`. Se a pasta de destino ainda tiver Parquet de versões antigas do projeto (sem `_delta_log`), o job apaga a pasta antes de gravar em Delta.
 
-### 5. Gerar a silver e a gold
+### 6. Gerar a silver e a gold (manual)
 
 ```bash
 docker exec -it ed-spark-master /opt/spark/bin/spark-submit --master spark://spark-master:7077 /opt/spark-apps/bronze_para_silver.py
@@ -197,7 +246,15 @@ Como os dados do acidente e do veículo se repetem nas linhas, some sempre pelas
 
 Ao final, o job confere se os totais da OBT batem com a silver (acidentes, veículos, pessoas e mortos) e falha se algum divergir.
 
-Para outros jobs, coloque o script em `scripts/` e troque o nome do arquivo no comando.
+Para conferir que tudo no MinIO está em Delta:
+
+```bash
+docker exec -it ed-spark-master /opt/spark/bin/spark-submit --master spark://spark-master:7077 /opt/spark-apps/validar_delta.py
+```
+
+Para ler uma tabela em outro job ou no `pyspark`, use `spark.read.format("delta").load("s3a://gold/prf/obt_acidentes")` ou SQL: ``SELECT * FROM delta.`s3a://gold/prf/obt_acidentes` ``.
+
+Para outros jobs, coloque o script em `scripts/` e troque o nome do arquivo no comando. Para entrarem na pipeline, crie também uma task na DAG.
 
 ### Parar
 
@@ -309,3 +366,5 @@ O [guia de normalização e execução no DBeaver](docs/guia_dbeaver_normalizaca
 - [x] Adicionar um `.env.example` ao repositório
 - [x] Job da camada silver (bronze → `s3a://silver/`)
 - [x] Job da camada gold (OBT em `s3a://gold/prf/obt_acidentes/`)
+- [x] Gravar as camadas bronze, silver e gold em Delta Lake
+- [x] Orquestrar a pipeline no Airflow (DAG `pipeline_acidentes_prf`, uma task por camada)
