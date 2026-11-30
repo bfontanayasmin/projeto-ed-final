@@ -26,6 +26,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 30
+      start_period: 300s
     networks:
       - ed-network
 
@@ -187,7 +188,7 @@ services:
         airflow db migrate &&
         airflow users create --role Admin \
           --username "$${AIRFLOW_ADMIN_USER}" --password "$${AIRFLOW_ADMIN_PASSWORD}" \
-          --firstname Admin --lastname PRF --email admin@example.com || true
+          --firstname Admin --lastname PRF --email admin@example.com
     environment:
       <<: *airflow-env
       AIRFLOW_ADMIN_USER: ${AIRFLOW_ADMIN_USER:-airflow}

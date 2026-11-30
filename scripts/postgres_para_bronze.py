@@ -61,10 +61,11 @@ def main():
                 .option("query", f"SELECT MIN({coluna}) AS lo, MAX({coluna}) AS hi FROM prf.{tabela}")
                 .load().first()
             )
-            leitor = (leitor.option("partitionColumn", coluna)
-                      .option("lowerBound", str(limites["lo"]))
-                      .option("upperBound", str(limites["hi"]))
-                      .option("numPartitions", "4"))
+            if limites["lo"] is not None and limites["hi"] is not None:
+                leitor = (leitor.option("partitionColumn", coluna)
+                          .option("lowerBound", str(limites["lo"]))
+                          .option("upperBound", str(limites["hi"]))
+                          .option("numPartitions", "4"))
 
         df = leitor.load().withColumn("_ingerido_em", F.current_timestamp())
         destino = f"s3a://bronze/prf/{tabela}"
