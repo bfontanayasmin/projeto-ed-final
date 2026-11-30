@@ -1,6 +1,8 @@
 """DAG da pipeline do data lake de acidentes da PRF (arquitetura medalhão em Delta Lake).
 
-    extracao_postgres_para_bronze      Postgres (schema prf, 3FN) -> s3a://bronze/prf/<tabela>/
+    extracao_postgres_para_landing     Postgres (schema prf, 3FN) -> s3a://landing/prf/<tabela>/data_carga=<ds>/  (CSV)
+            │
+    ingestao_landing_para_bronze       landing (CSV) -> s3a://bronze/prf/<tabela>/  (Delta)
             │
     transformacao_bronze_para_silver   bronze -> s3a://silver/prf/{acidente,veiculo,envolvido}/
             │
@@ -28,13 +30,13 @@ SPARK_MASTER = "spark://spark-master:7077"
 PASTA_JOBS = "/opt/spark-apps"
 
 
-def spark_submit(script: str) -> None:
+def spark_submit(script: str, args: list[str] | None = None) -> None:
     """Executa um job da pasta scripts/ no cluster Spark e repassa a saída ao log."""
     import docker  # vem com o provider apache-airflow-providers-docker da imagem oficial
 
     cliente = docker.from_env()  # DOCKER_HOST=tcp://docker-proxy:2375
     container = cliente.containers.get(SPARK_CONTAINER)
-    comando = ["/opt/spark/bin/spark-submit", "--master", SPARK_MASTER, f"{PASTA_JOBS}/{script}"]
+    comando = ["/opt/spark/bin/spark-submit", "--master", SPARK_MASTER, f"{PASTA_JOBS}/{script}", *(args or [])]
     print("Executando:", " ".join(comando))
 
     exec_id = cliente.api.exec_create(container.id, comando, workdir=PASTA_JOBS)
@@ -54,20 +56,30 @@ def spark_submit(script: str) -> None:
 
 with DAG(
     dag_id="pipeline_acidentes_prf",
-    description="Postgres -> bronze -> silver -> gold (OBT) em Delta Lake no MinIO",
+    description="Postgres -> landing (CSV) -> bronze -> silver -> gold (OBT) em Delta Lake no MinIO",
     start_date=datetime(2026, 11, 1),
     schedule="@daily",
     catchup=False,
     max_active_runs=1,
     default_args={"owner": "grupo-ed", "retries": 1, "retry_delay": timedelta(minutes=2)},
-    tags=["prf", "medalhao", "delta", "spark"],
+    tags=["prf", "medalhao", "landing", "delta", "spark"],
     doc_md=__doc__,
 ) as dag:
+    # As duas tasks usam a data lógica da execução ({{ ds }}): a bronze lê
+    # exatamente a pasta da landing que a extração acabou de gravar.
     extracao = PythonOperator(
-        task_id="extracao_postgres_para_bronze",
+        task_id="extracao_postgres_para_landing",
         python_callable=spark_submit,
-        op_kwargs={"script": "postgres_para_bronze.py"},
-        doc_md="Lê as 18 tabelas do schema prf via JDBC e grava cada uma em Delta na camada bronze.",
+        op_kwargs={"script": "postgres_para_landing.py", "args": ["--data-carga", "{{ ds }}"]},
+        doc_md="Lê as 18 tabelas do schema prf via JDBC e grava cada uma em CSV na landing, "
+               "em s3a://landing/prf/<tabela>/data_carga=<ds>/.",
+    )
+
+    bronze = PythonOperator(
+        task_id="ingestao_landing_para_bronze",
+        python_callable=spark_submit,
+        op_kwargs={"script": "landing_para_bronze.py", "args": ["--data-carga", "{{ ds }}"]},
+        doc_md="Lê os CSVs da landing com os tipos da origem e grava cada tabela em Delta na bronze.",
     )
 
     silver = PythonOperator(
@@ -91,4 +103,4 @@ with DAG(
         doc_md="Roda DESCRIBE DETAIL/HISTORY nas 22 tabelas e falha se alguma não estiver em Delta.",
     )
 
-    extracao >> silver >> gold >> validacao
+    extracao >> bronze >> silver >> gold >> validacao

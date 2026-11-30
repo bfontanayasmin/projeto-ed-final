@@ -34,7 +34,7 @@ DIAS_SEMANA = {1: "domingo", 2: "segunda-feira", 3: "terça-feira", 4: "quarta-f
 
 
 def ler(spark, tabela):
-    return ler_delta(spark, f"{BRONZE}/{tabela}").drop("_ingerido_em")
+    return ler_delta(spark, f"{BRONZE}/{tabela}").drop("_ingerido_em", "_data_carga")
 
 
 def faixa_etaria(col):

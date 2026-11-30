@@ -40,7 +40,7 @@ services:
       MINIO_OPTS: "--console-address :9001"
       MINIO_BROWSER: "on"
       # Buckets da arquitetura medalhão, criados na subida se não existirem
-      MINIO_DEFAULT_BUCKETS: "bronze,silver,gold"
+      MINIO_DEFAULT_BUCKETS: "landing,bronze,silver,gold"
     ports:
       - "9000:9000"
       - "9001:9001"

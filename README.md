@@ -32,24 +32,27 @@ O ambiente junta cinco peças:
 Fluxo dos dados:
 
 ```
-CSVs (Datasets/) ──COPY──▶ Postgres staging ──ETL 3FN──▶ Postgres schema prf ──Spark (JDBC)──▶ MinIO s3a://bronze/prf/
+CSVs (Datasets/) ──COPY──▶ Postgres staging ──ETL 3FN──▶ Postgres schema prf ──Spark (JDBC)──▶ MinIO s3a://landing/prf/ (CSV)
                                                                                                    │
+                                                                          s3a://bronze/prf/ (Delta) ◀──Spark──┘
+                                                                                   │
             s3a://gold/prf/obt_acidentes/ ◀──Spark── s3a://silver/prf/{acidente,veiculo,envolvido}/ ◀──Spark──┘
 ```
 
 | Camada | Onde | Formato | Modelo |
 |---|---|---|---|
-| Bronze | `s3a://bronze/prf/<tabela>/` | Delta | Cópia fiel das 18 tabelas 3FN do schema `prf` |
+| Landing | `s3a://landing/prf/<tabela>/data_carga=<AAAA-MM-DD>/` | CSV (formato bruto da origem SQL) + `_schema.json` | Extração das 18 tabelas 3FN do schema `prf`, uma pasta por dia de carga |
+| Bronze | `s3a://bronze/prf/<tabela>/` | Delta | Cópia fiel da landing, com os tipos da origem e as colunas `_data_carga` e `_ingerido_em` |
 | Silver | `s3a://silver/prf/{acidente,veiculo,envolvido}/` | Delta, particionado por `ano` | 3 tabelas desnormalizadas, uma por grão |
 | Gold | `s3a://gold/prf/obt_acidentes/` | Delta, particionado por `ano` | OBT (One Big Table): uma tabela larga, 1 linha por pessoa envolvida |
 
 A carga dos CSVs no Postgres acontece sozinha na primeira subida do container. Do Postgres em diante, a pipeline é a DAG `pipeline_acidentes_prf` do Airflow:
 
 ```
-extracao_postgres_para_bronze ──▶ transformacao_bronze_para_silver ──▶ transformacao_silver_para_gold ──▶ validacao_delta_lake
+extracao_postgres_para_landing ──▶ ingestao_landing_para_bronze ──▶ transformacao_bronze_para_silver ──▶ transformacao_silver_para_gold ──▶ validacao_delta_lake
 ```
 
-> **Status:** o Postgres sobe já com os CSVs carregados e normalizados (schema `prf`, 18 tabelas). O MinIO cria os buckets `bronze`, `silver` e `gold`. A DAG do Airflow roda os jobs Spark de cada camada e, no fim, confere que as 22 tabelas do data lake estão em Delta.
+> **Status:** o Postgres sobe já com os CSVs carregados e normalizados (schema `prf`, 18 tabelas). O MinIO cria os buckets `landing`, `bronze`, `silver` e `gold`. A DAG do Airflow roda os jobs Spark de cada camada e, no fim, confere que as 22 tabelas do data lake estão em Delta.
 
 ## Estrutura do projeto
 
@@ -77,7 +80,8 @@ projeto-ed-final/
 ├── docs/
 │   └── guia_dbeaver_normalizacao.md   # modelo 3FN e execução manual pelo DBeaver
 ├── scripts/                    # montada no Spark em /opt/spark-apps
-│   ├── postgres_para_bronze.py # job: schema prf (Postgres) → s3a://bronze/prf/
+│   ├── postgres_para_landing.py # job: schema prf (Postgres) → s3a://landing/prf/ (CSV)
+│   ├── landing_para_bronze.py  # job: landing (CSV) → s3a://bronze/prf/ (Delta)
 │   ├── bronze_para_silver.py   # job: bronze → s3a://silver/prf/ (acidente, veiculo, envolvido)
 │   ├── silver_para_gold.py     # job: silver → s3a://gold/prf/obt_acidentes/ (OBT)
 │   ├── validar_delta.py        # job: confere que todas as tabelas do MinIO estão em Delta
@@ -99,7 +103,7 @@ Todos os containers ficam na rede `ed-network` e se enxergam pelo nome do servi�
 | Serviço | Container | Imagem | Portas no host | Para que serve |
 |---|---|---|---|---|
 | `postgres` | `ed-postgres` | `postgres:16` | `5090` | Banco de origem (`acidentes_origem`) |
-| `minio` | `ed-minio` | `soldevelo/minio:2026.7` | `9000` (API S3), `9001` (console) | Data lake (buckets `bronze`, `silver`, `gold`) |
+| `minio` | `ed-minio` | `soldevelo/minio:2026.7` | `9000` (API S3), `9001` (console) | Data lake (buckets `landing`, `bronze`, `silver`, `gold`) |
 | `spark-master` | `ed-spark-master` | `ed-spark:3.5.6` (build do `Dockerfile`) | `8080` (UI), `7077` (master) | Coordena o cluster Spark |
 | `spark-worker` | `ed-spark-worker` | `ed-spark:3.5.6` | `8081` (UI) | Executa as tarefas (2 cores, 2 GB) |
 | `airflow-webserver` | `ed-airflow-webserver` | `apache/airflow:2.10.5-python3.12` | `8085` (UI) | Interface do Airflow |
@@ -206,7 +210,8 @@ docker exec ed-airflow-scheduler airflow dags trigger pipeline_acidentes_prf
 
 | Task | Job | O que faz |
 |---|---|---|
-| `extracao_postgres_para_bronze` | `postgres_para_bronze.py` | Lê as 18 tabelas do schema `prf` via JDBC e grava em Delta na bronze |
+| `extracao_postgres_para_landing` | `postgres_para_landing.py` | Lê as 18 tabelas do schema `prf` via JDBC e grava em CSV na landing, na pasta do dia (`data_carga={{ ds }}`) |
+| `ingestao_landing_para_bronze` | `landing_para_bronze.py` | Lê os CSVs da landing com os tipos da origem e grava cada tabela em Delta na bronze |
 | `transformacao_bronze_para_silver` | `bronze_para_silver.py` | Monta as 3 tabelas da silver |
 | `transformacao_silver_para_gold` | `silver_para_gold.py` | Monta a OBT da gold e confere os totais contra a silver |
 | `validacao_delta_lake` | `validar_delta.py` | Roda `DESCRIBE DETAIL` / `DESCRIBE HISTORY` nas 22 tabelas e falha se alguma não for Delta |
@@ -215,13 +220,24 @@ A pipeline completa leva alguns minutos. O log de cada task (com a saída do Spa
 
 Os passos 5 e 6 abaixo rodam os mesmos jobs na mão, sem o Airflow, o que é útil para testar um job isolado.
 
-### 5. Copiar o Postgres para a camada bronze (manual)
+### 5. Extrair o Postgres para a landing e levar para a bronze (manual)
 
 ```bash
-docker exec -it ed-spark-master /opt/spark/bin/spark-submit --master spark://spark-master:7077 /opt/spark-apps/postgres_para_bronze.py
+docker exec -it ed-spark-master /opt/spark/bin/spark-submit --master spark://spark-master:7077 /opt/spark-apps/postgres_para_landing.py
 ```
 
-O job lê as 18 tabelas do schema `prf` e grava cada uma como tabela Delta em `s3a://bronze/prf/<tabela>/`, com a coluna extra `_ingerido_em`. Ao final de cada tabela ele imprime uma linha `[bronze] prf.<tabela> -> ... (N linhas)`. A execução leva cerca de 1 minuto, e o resultado aparece no console do MinIO, no bucket `bronze`. Se a pasta de destino ainda tiver Parquet de versões antigas do projeto (sem `_delta_log`), o job apaga a pasta antes de gravar em Delta.
+O job lê as 18 tabelas do schema `prf` e grava cada uma em **CSV**, o formato bruto de uma origem SQL, em `s3a://landing/prf/<tabela>/data_carga=<AAAA-MM-DD>/`. Por padrão a data é a de hoje; para outra, use `--data-carga AAAA-MM-DD`. Cada pasta tem:
+
+- `part-*.csv`: os dados, com cabeçalho, UTF-8 e separador `,`;
+- `_schema.json`: os tipos das colunas na origem, porque o CSV não guarda tipos.
+
+Cada dia de carga fica numa pasta própria, então a landing guarda o histórico das extrações. Rodar de novo no mesmo dia substitui a pasta daquele dia. Ao final de cada tabela o job lê o CSV de volta e imprime `[landing] prf.<tabela> -> ... (N linhas)`.
+
+```bash
+docker exec -it ed-spark-master /opt/spark/bin/spark-submit --master spark://spark-master:7077 /opt/spark-apps/landing_para_bronze.py
+```
+
+O segundo job lê a carga mais recente de cada tabela na landing (ou a do `--data-carga` informado), restaura os tipos pelo `_schema.json` e grava cada uma como tabela Delta em `s3a://bronze/prf/<tabela>/`, com as colunas extras `_data_carga` e `_ingerido_em`. Ele imprime uma linha `[bronze] ... (N linhas)` por tabela. Os dois jobs levam cerca de 1 a 2 minutos cada, e o resultado aparece no console do MinIO, nos buckets `landing` e `bronze`. Se a pasta de destino ainda tiver Parquet de versões antigas do projeto (sem `_delta_log`), o job apaga a pasta antes de gravar em Delta.
 
 ### 6. Gerar a silver e a gold (manual)
 
@@ -336,7 +352,7 @@ O caminho acima supõe que o CSV foi copiado para `lake/`, que é a pasta montad
 - [ ] Carregar os CSVs no PostgreSQL de origem
 - [ ] Adicionar um `.env.example` ao repositório
 
-- [ ] Implementar a extração do banco de origem para a Landing
+- [x] Implementar a extração do banco de origem para a Landing
 - [ ] Implementar e validar as camadas Bronze, Silver e Gold em Delta Lake
 - [ ] Implementar o histórico das dimensões com SCD tipo 2 e a carga incremental dos fatos
 - [ ] Configurar a orquestração e o agendamento da pipeline
