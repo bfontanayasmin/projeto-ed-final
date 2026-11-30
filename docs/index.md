@@ -32,7 +32,7 @@ O projeto busca analisar a ocorrência e a gravidade dos acidentes em diferentes
 
 - **Arquitetura e pipeline**
 
-    Papel das ferramentas e fluxo planejado entre as camadas do Data Lake.
+    Papel das ferramentas, DAG do Airflow e camadas Bronze, Silver e Gold em Delta Lake.
 
     [Ver o fluxo](arquitetura.md)
 
@@ -45,5 +45,5 @@ O projeto busca analisar a ocorrência e a gravidade dos acidentes em diferentes
 </div>
 
 !!! info "Projeto em desenvolvimento"
-    Esta documentação será atualizada conforme as etapas forem implementadas e validadas. A integração com o Databricks, a orquestração e os resultados analíticos serão detalhados após as definições do grupo.
+    Esta documentação será atualizada conforme as etapas forem implementadas e validadas. A integração com o Databricks e os resultados analíticos serão detalhados após as definições do grupo.
 

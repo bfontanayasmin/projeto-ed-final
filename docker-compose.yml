@@ -117,9 +117,117 @@ services:
     networks:
       - ed-network
 
+  # ---------------------------------------------------------------------------
+  # Orquestração: Apache Airflow (DAG em airflow/dags/pipeline_acidentes_prf.py)
+  # ---------------------------------------------------------------------------
+
+  # Acesso restrito à API do Docker: o Airflow só precisa achar o ed-spark-master
+  # e rodar "spark-submit" nele (docker exec). Nada além de containers/exec é liberado.
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:v0.5.0
+    container_name: ed-docker-proxy
+    restart: unless-stopped
+    environment:
+      CONTAINERS: 1
+      EXEC: 1
+      POST: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - ed-network
+
+  # Banco de metadados do Airflow (separado do Postgres de origem dos dados)
+  airflow-db:
+    image: postgres:16
+    container_name: ed-airflow-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: airflow
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+    volumes:
+      - airflow_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow -d airflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ed-network
+
+  # Cria/atualiza o schema do Airflow e o usuário de acesso à interface (roda e termina)
+  airflow-init:
+    <<: &airflow-common
+      image: apache/airflow:2.10.5-python3.12
+      user: "50000:0"
+      environment: &airflow-env
+        AIRFLOW__CORE__EXECUTOR: LocalExecutor
+        AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow-db:5432/airflow
+        AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+        AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+        AIRFLOW__CORE__DEFAULT_TIMEZONE: America/Sao_Paulo
+        AIRFLOW__WEBSERVER__DEFAULT_UI_TIMEZONE: America/Sao_Paulo
+        AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_SECRET_KEY:-troque_esta_chave}
+        AIRFLOW__SCHEDULER__DAG_DIR_LIST_INTERVAL: 30
+        # As tasks chamam o spark-submit no ed-spark-master pela API do Docker
+        DOCKER_HOST: tcp://docker-proxy:2375
+      volumes:
+        - ./airflow/dags:/opt/airflow/dags
+        - airflow_logs:/opt/airflow/logs
+      depends_on:
+        airflow-db:
+          condition: service_healthy
+      networks:
+        - ed-network
+    container_name: ed-airflow-init
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        airflow db migrate &&
+        airflow users create --role Admin \
+          --username "$${AIRFLOW_ADMIN_USER}" --password "$${AIRFLOW_ADMIN_PASSWORD}" \
+          --firstname Admin --lastname PRF --email admin@example.com || true
+    environment:
+      <<: *airflow-env
+      AIRFLOW_ADMIN_USER: ${AIRFLOW_ADMIN_USER:-airflow}
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-airflow}
+
+  airflow-webserver:
+    <<: *airflow-common
+    container_name: ed-airflow-webserver
+    restart: unless-stopped
+    command: webserver
+    ports:
+      # 8080 já é a interface do Spark master
+      - "8085:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-scheduler:
+    <<: *airflow-common
+    container_name: ed-airflow-scheduler
+    restart: unless-stopped
+    command: scheduler
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+      spark-master:
+        condition: service_started
+      docker-proxy:
+        condition: service_started
+
 volumes:
   postgres_data:
   minio_data:
+  airflow_db_data:
+  airflow_logs:
 
 networks:
   ed-network:

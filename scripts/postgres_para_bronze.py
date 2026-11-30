@@ -1,7 +1,9 @@
 """Copia as 18 tabelas normalizadas do schema prf (Postgres de origem) para a
-camada bronze do data lake no MinIO, em Parquet.
+camada bronze do data lake no MinIO, em Delta Lake.
 
-Destino: s3a://bronze/prf/<tabela>/
+Destino: s3a://bronze/prf/<tabela>/   (tabela Delta: Parquet + _delta_log)
+
+No Airflow é a task "extracao_postgres_para_bronze" da DAG pipeline_acidentes_prf.
 
 Execução (de dentro do WSL/Ubuntu, na pasta do projeto):
     docker exec ed-spark-master /opt/spark/bin/spark-submit \
@@ -11,6 +13,8 @@ import os
 
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
+
+from lake_utils import gravar_delta
 
 TABELAS = [
     # domínio e hierarquia
@@ -64,9 +68,7 @@ def main():
 
         df = leitor.load().withColumn("_ingerido_em", F.current_timestamp())
         destino = f"s3a://bronze/prf/{tabela}"
-        df.write.mode("overwrite").parquet(destino)
-
-        total = spark.read.parquet(destino).count()
+        total = gravar_delta(df, destino).count()
         print(f"[bronze] prf.{tabela:<24} -> {destino} ({total} linhas)")
 
     spark.stop()

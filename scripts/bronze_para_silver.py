@@ -14,12 +14,17 @@ O que a silver faz em relação à bronze:
   * padroniza valores "sem informação" (ex.: sexo "Ignorado" -> "Não Informado")
     e cria faixas (faixa_etaria, idade_veiculo).
 
+Origem e destino são tabelas Delta. No Airflow é a task "transformacao_bronze_para_silver"
+da DAG pipeline_acidentes_prf.
+
 Execução (de dentro do WSL/Ubuntu, na pasta do projeto):
     docker exec ed-spark-master /opt/spark/bin/spark-submit \
         --master spark://spark-master:7077 /opt/spark-apps/bronze_para_silver.py
 """
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
+
+from lake_utils import gravar_delta, ler_delta
 
 BRONZE = "s3a://bronze/prf"
 SILVER = "s3a://silver/prf"
@@ -29,7 +34,7 @@ DIAS_SEMANA = {1: "domingo", 2: "segunda-feira", 3: "terça-feira", 4: "quarta-f
 
 
 def ler(spark, tabela):
-    return spark.read.parquet(f"{BRONZE}/{tabela}").drop("_ingerido_em")
+    return ler_delta(spark, f"{BRONZE}/{tabela}").drop("_ingerido_em")
 
 
 def faixa_etaria(col):
@@ -52,8 +57,7 @@ def faixa_idade_veiculo(col):
 
 def gravar(df, nome):
     destino = f"{SILVER}/{nome}"
-    df.write.mode("overwrite").partitionBy("ano").parquet(destino)
-    total = df.sparkSession.read.parquet(destino).count()
+    total = gravar_delta(df, destino, particionar_por="ano").count()
     print(f"[silver] {nome:<10} -> {destino} ({total} linhas)")
 
 
