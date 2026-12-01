@@ -37,6 +37,7 @@ nav:
       - Visão geral: banco-origem.md
       - Guia de normalização: guia_dbeaver_normalizacao.md
   - Arquitetura e pipeline: arquitetura.md
+  - Histórico e carga incremental: carga-incremental.md
   - Equipe: equipe.md
   - Referências: referencias.md
 

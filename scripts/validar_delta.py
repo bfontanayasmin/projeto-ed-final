@@ -5,6 +5,7 @@ DESCRIBE HISTORY e imprime o formato, a versão atual, o número de arquivos, as
 colunas de partição e a quantidade de linhas. Falha (exit code 1) se alguma
 tabela não existir ou não for Delta.
 
+Na Gold, confere a OBT e a tabela com o histórico dos veículos.
 No Airflow é a task "validacao_delta_lake", a última da DAG pipeline_acidentes_prf.
 
 Execução (de dentro do WSL/Ubuntu, na pasta do projeto):
@@ -19,7 +20,7 @@ from postgres_para_landing import TABELAS as TABELAS_BRONZE
 TABELAS = (
     [f"s3a://bronze/prf/{t}" for t in TABELAS_BRONZE]
     + [f"s3a://silver/prf/{t}" for t in ("acidente", "veiculo", "envolvido")]
-    + ["s3a://gold/prf/obt_acidentes"]
+    + ["s3a://gold/prf/obt_acidentes", "s3a://gold/prf/dim_veiculo"]
 )
 
 
