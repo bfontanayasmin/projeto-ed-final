@@ -1,0 +1,1949 @@
+
+<!doctype html>
+<html lang="pt" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Projeto final de Engenharia de Dados com dados públicos da PRF.">
+      
+      
+      
+        <link rel="canonical" href="https://bfontanayasmin.github.io/projeto-ed-final/dicionario-obt/">
+      
+      
+        <link rel="prev" href="../arquitetura/">
+      
+      
+        <link rel="next" href="../carga-incremental/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Dicionário da OBT - Acidentes nas Rodovias Federais</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#dicionario-de-dados-da-obt" class="md-skip">
+          Ir para o conteúdo
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabeçalho">
+    <a href=".." title="Acidentes nas Rodovias Federais" class="md-header__button md-logo" aria-label="Acidentes nas Rodovias Federais" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Acidentes nas Rodovias Federais
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Dicionário da OBT
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="teal"  aria-label="Alternar para modo escuro"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Alternar para modo escuro" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="teal"  aria-label="Alternar para modo claro"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Alternar para modo claro" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Buscar" placeholder="Buscar" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Pesquisar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpar" aria-label="Limpar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando a pesquisa
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/bfontanayasmin/projeto-ed-final" title="Ir ao repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    bfontanayasmin/projeto-ed-final
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Abas" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Início
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../dataset/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Dataset
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../banco-origem/" class="md-tabs__link">
+          
+  
+  
+  Banco de origem
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../arquitetura/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Arquitetura e pipeline
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="./" class="md-tabs__link">
+          
+  
+  
+  Gold e consumo
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../execucao/" class="md-tabs__link">
+          
+  
+  
+  Execução e apresentação
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../equipe/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Equipe
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../referencias/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Referências
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navegação" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Acidentes nas Rodovias Federais" class="md-nav__button md-logo" aria-label="Acidentes nas Rodovias Federais" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Acidentes nas Rodovias Federais
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/bfontanayasmin/projeto-ed-final" title="Ir ao repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    bfontanayasmin/projeto-ed-final
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Início
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dataset/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dataset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Banco de origem
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Banco de origem
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../banco-origem/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visão geral
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guia_dbeaver_normalizacao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guia de normalização
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../arquitetura/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arquitetura e pipeline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gold e consumo
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Gold e consumo
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dicionário da OBT
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dicionário da OBT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#grao-o-que-e-uma-linha" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Grão: o que é uma linha
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#como-somar-sem-contar-duas-vezes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Como somar sem contar duas vezes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#colunas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Colunas
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Colunas">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#identificacao-e-tipo-da-linha" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Identificação e tipo da linha
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#contadores-0-ou-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Contadores (0 ou 1)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#quando" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quando
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#onde" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Onde
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#o-acidente" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        O acidente
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#o-veiculo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        O veículo
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-pessoa" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A pessoa
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#controle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Controle
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exemplos-de-consulta" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exemplos de consulta
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#colunas-da-atualizacao-incremental" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Colunas da atualização incremental
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../carga-incremental/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Histórico e carga incremental
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dashboard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboard e indicadores
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Execução e apresentação
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Execução e apresentação
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../execucao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Execução e acessos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../demonstracao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Demonstração e validações
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../publicacao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Publicação do MkDocs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../equipe/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Equipe
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../referencias/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referências
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#grao-o-que-e-uma-linha" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Grão: o que é uma linha
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#como-somar-sem-contar-duas-vezes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Como somar sem contar duas vezes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#colunas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Colunas
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Colunas">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#identificacao-e-tipo-da-linha" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Identificação e tipo da linha
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#contadores-0-ou-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Contadores (0 ou 1)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#quando" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quando
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#onde" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Onde
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#o-acidente" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        O acidente
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#o-veiculo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        O veículo
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-pessoa" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A pessoa
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#controle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Controle
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exemplos-de-consulta" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exemplos de consulta
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#colunas-da-atualizacao-incremental" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Colunas da atualização incremental
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="dicionario-de-dados-da-obt">Dicionário de dados da OBT</h1>
+<p>A camada gold é uma <strong>OBT</strong> (One Big Table) chamada <code>obt_acidentes</code>, gravada em <code>s3a://gold/prf/obt_acidentes/</code> e particionada por <code>ano</code>. Ela é gerada pelo job <code>scripts/silver_para_gold.py</code> a partir das três tabelas da silver (<code>acidente</code>, <code>veiculo</code> e <code>envolvido</code>).</p>
+<h2 id="grao-o-que-e-uma-linha">Grão: o que é uma linha</h2>
+<p>Cada linha é <strong>uma pessoa envolvida em um acidente</strong>, com os dados do acidente e do veículo repetidos. Para nenhum registro se perder, há mais dois tipos de linha, indicados pela coluna <code>tipo_registro</code>:</p>
+<table>
+<thead>
+<tr>
+<th><code>tipo_registro</code></th>
+<th>Quando aparece</th>
+<th>Colunas nulas</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pessoa</code></td>
+<td>Uma pessoa envolvida (o caso normal)</td>
+<td>As de veículo, se a pessoa não estava em um veículo (pedestre, por exemplo)</td>
+</tr>
+<tr>
+<td><code>veiculo_sem_pessoa</code></td>
+<td>Veículo registrado sem nenhuma pessoa ligada a ele</td>
+<td>As de pessoa</td>
+</tr>
+<tr>
+<td><code>acidente_sem_veiculo</code></td>
+<td>Acidente sem veículo e sem pessoa registrados</td>
+<td>As de veículo e as de pessoa</td>
+</tr>
+</tbody>
+</table>
+<h2 id="como-somar-sem-contar-duas-vezes">Como somar sem contar duas vezes</h2>
+<p>Como os dados do acidente se repetem em todas as linhas dele, <strong>nunca conte linhas</strong> (<code>COUNT(*)</code>) para saber quantos acidentes houve. Use as colunas de contagem, que valem 0 ou 1:</p>
+<table>
+<thead>
+<tr>
+<th>Para contar</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Acidentes</td>
+<td><code>SUM(conta_acidente)</code></td>
+</tr>
+<tr>
+<td>Veículos</td>
+<td><code>SUM(conta_veiculo)</code></td>
+</tr>
+<tr>
+<td>Pessoas envolvidas</td>
+<td><code>SUM(conta_pessoa)</code></td>
+</tr>
+<tr>
+<td>Ilesos / feridos leves / feridos graves / mortos</td>
+<td><code>SUM(pessoa_ilesa)</code> / <code>SUM(pessoa_ferido_leve)</code> / <code>SUM(pessoa_ferido_grave)</code> / <code>SUM(pessoa_obito)</code></td>
+</tr>
+</tbody>
+</table>
+<p>As colunas <code>acidente_*</code> e <code>veiculo_*</code> são totais já prontos do acidente ou do veículo e se repetem em várias linhas. Elas servem para filtrar (por exemplo, "acidentes com mais de 3 veículos"), não para somar.</p>
+<div class="admonition note">
+<p class="admonition-title">Contagens com filtros</p>
+<p>Os contadores 0/1 só preservam os totais quando a linha marcada continua no recorte.
+Filtros por pessoa ou tipo de veículo podem remover essa linha. Para esses casos,
+conte IDs distintos de acidente e veículo. O dashboard usa esse critério.</p>
+</div>
+<h2 id="colunas">Colunas</h2>
+<h3 id="identificacao-e-tipo-da-linha">Identificação e tipo da linha</h3>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Tipo</th>
+<th>Descrição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id_acidente</code></td>
+<td>inteiro</td>
+<td>Identificador do acidente na PRF (coluna <code>id</code> do CSV original).</td>
+</tr>
+<tr>
+<td><code>id_veiculo</code></td>
+<td>inteiro</td>
+<td>Identificador do veículo na PRF. Nulo quando a linha não tem veículo.</td>
+</tr>
+<tr>
+<td><code>id_pessoa</code></td>
+<td>inteiro</td>
+<td>Identificador da pessoa na PRF (coluna <code>pesid</code> do CSV original). Nulo quando a linha não tem pessoa.</td>
+</tr>
+<tr>
+<td><code>tipo_registro</code></td>
+<td>texto</td>
+<td>Tipo da linha: <code>pessoa</code>, <code>veiculo_sem_pessoa</code> ou <code>acidente_sem_veiculo</code>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="contadores-0-ou-1">Contadores (0 ou 1)</h3>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Tipo</th>
+<th>Descrição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>conta_acidente</code></td>
+<td>inteiro</td>
+<td>1 em exatamente uma linha de cada acidente, 0 nas demais.</td>
+</tr>
+<tr>
+<td><code>conta_veiculo</code></td>
+<td>inteiro</td>
+<td>1 em exatamente uma linha de cada veículo, 0 nas demais e nas linhas sem veículo.</td>
+</tr>
+<tr>
+<td><code>conta_pessoa</code></td>
+<td>inteiro</td>
+<td>1 quando a linha é uma pessoa.</td>
+</tr>
+<tr>
+<td><code>pessoa_ilesa</code></td>
+<td>inteiro</td>
+<td>1 quando o estado físico da pessoa é <code>Ileso</code>.</td>
+</tr>
+<tr>
+<td><code>pessoa_ferido_leve</code></td>
+<td>inteiro</td>
+<td>1 quando o estado físico da pessoa é <code>Lesões Leves</code>.</td>
+</tr>
+<tr>
+<td><code>pessoa_ferido_grave</code></td>
+<td>inteiro</td>
+<td>1 quando o estado físico da pessoa é <code>Lesões Graves</code>.</td>
+</tr>
+<tr>
+<td><code>pessoa_obito</code></td>
+<td>inteiro</td>
+<td>1 quando o estado físico da pessoa é <code>Óbito</code>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="quando">Quando</h3>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Tipo</th>
+<th>Descrição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>data_acidente</code></td>
+<td>data</td>
+<td>Data do acidente (coluna <code>data_inversa</code> do CSV original).</td>
+</tr>
+<tr>
+<td><code>horario</code></td>
+<td>texto</td>
+<td>Hora do acidente no formato <code>HH:mm:ss</code>.</td>
+</tr>
+<tr>
+<td><code>ano</code></td>
+<td>inteiro</td>
+<td>Ano do acidente. É a coluna de partição da tabela.</td>
+</tr>
+<tr>
+<td><code>mes</code></td>
+<td>inteiro</td>
+<td>Mês do acidente, de 1 a 12.</td>
+</tr>
+<tr>
+<td><code>dia_semana_num</code></td>
+<td>inteiro</td>
+<td>Dia da semana em número: 1 = domingo, 2 = segunda-feira, ..., 7 = sábado.</td>
+</tr>
+<tr>
+<td><code>dia_semana</code></td>
+<td>texto</td>
+<td>Dia da semana por extenso, em minúsculas (ex.: <code>quarta-feira</code>).</td>
+</tr>
+<tr>
+<td><code>hora</code></td>
+<td>inteiro</td>
+<td>Hora cheia do acidente, de 0 a 23.</td>
+</tr>
+<tr>
+<td><code>fase_dia</code></td>
+<td>texto</td>
+<td>Fase do dia informada pela PRF (ex.: <code>Pleno dia</code>, <code>Plena Noite</code>, <code>Amanhecer</code>, <code>Anoitecer</code>).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="onde">Onde</h3>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Tipo</th>
+<th>Descrição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>uf</code></td>
+<td>texto</td>
+<td>Sigla da unidade federativa (ex.: <code>SC</code>).</td>
+</tr>
+<tr>
+<td><code>nome_municipio</code></td>
+<td>texto</td>
+<td>Nome do município, em maiúsculas, como vem da PRF.</td>
+</tr>
+<tr>
+<td><code>br</code></td>
+<td>inteiro</td>
+<td>Número da rodovia federal (ex.: <code>101</code>). Nulo quando não informado.</td>
+</tr>
+<tr>
+<td><code>km</code></td>
+<td>decimal</td>
+<td>Quilômetro da rodovia onde ocorreu o acidente, com uma casa decimal.</td>
+</tr>
+<tr>
+<td><code>trecho_km_inicio</code></td>
+<td>inteiro</td>
+<td>Início do trecho de 10 km que contém o <code>km</code> (ex.: km 546,2 → 540). Usado para achar trechos críticos.</td>
+</tr>
+<tr>
+<td><code>latitude</code></td>
+<td>decimal</td>
+<td>Latitude do local do acidente.</td>
+</tr>
+<tr>
+<td><code>longitude</code></td>
+<td>decimal</td>
+<td>Longitude do local do acidente.</td>
+</tr>
+<tr>
+<td><code>regional</code></td>
+<td>texto</td>
+<td>Código da superintendência regional da PRF (ex.: <code>SPRF-SC</code>).</td>
+</tr>
+<tr>
+<td><code>delegacia</code></td>
+<td>texto</td>
+<td>Código da delegacia da PRF (ex.: <code>DEL01-SC</code>).</td>
+</tr>
+<tr>
+<td><code>uop</code></td>
+<td>texto</td>
+<td>Código da unidade operacional da PRF (ex.: <code>UOP01-DEL01-SC</code>). Nulo quando não informado.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="o-acidente">O acidente</h3>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Tipo</th>
+<th>Descrição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>causa_acidente</code></td>
+<td>texto</td>
+<td>Causa principal apontada pela PRF (ex.: <code>Reação tardia ou ineficiente do condutor</code>).</td>
+</tr>
+<tr>
+<td><code>tipo_acidente</code></td>
+<td>texto</td>
+<td>Tipo do acidente (ex.: <code>Colisão traseira</code>, <code>Tombamento</code>).</td>
+</tr>
+<tr>
+<td><code>classificacao_acidente</code></td>
+<td>texto</td>
+<td>Gravidade segundo a PRF: <code>Sem Vítimas</code>, <code>Com Vítimas Feridas</code> ou <code>Com Vítimas Fatais</code>. Nulo quando não informado.</td>
+</tr>
+<tr>
+<td><code>condicao_meteorologica</code></td>
+<td>texto</td>
+<td>Condição do tempo no momento (ex.: <code>Céu Claro</code>, <code>Chuva</code>).</td>
+</tr>
+<tr>
+<td><code>sentido_via</code></td>
+<td>texto</td>
+<td>Sentido da via: <code>Crescente</code> ou <code>Decrescente</code>.</td>
+</tr>
+<tr>
+<td><code>tipo_pista</code></td>
+<td>texto</td>
+<td>Tipo da pista: <code>Simples</code>, <code>Dupla</code> ou <code>Múltipla</code>.</td>
+</tr>
+<tr>
+<td><code>uso_solo_urbano</code></td>
+<td>booleano</td>
+<td><code>true</code> quando o acidente foi em área urbana (coluna <code>uso_solo</code> = <code>Sim</code> no CSV original).</td>
+</tr>
+<tr>
+<td><code>tracado_via</code></td>
+<td>texto</td>
+<td>Traçado da via. Pode ter mais de um valor, separados por <code>;</code> em ordem alfabética (ex.: <code>Declive;Reta</code>).</td>
+</tr>
+<tr>
+<td><code>acidente_fatal</code></td>
+<td>booleano</td>
+<td><code>true</code> quando o acidente teve pelo menos um morto.</td>
+</tr>
+<tr>
+<td><code>acidente_qtd_veiculos</code></td>
+<td>inteiro</td>
+<td>Total de veículos do acidente. Repete em todas as linhas do acidente.</td>
+</tr>
+<tr>
+<td><code>acidente_qtd_envolvidos</code></td>
+<td>inteiro</td>
+<td>Total de pessoas envolvidas no acidente. Repete em todas as linhas do acidente.</td>
+</tr>
+<tr>
+<td><code>acidente_ilesos</code></td>
+<td>inteiro</td>
+<td>Total de ilesos no acidente. Repete em todas as linhas do acidente.</td>
+</tr>
+<tr>
+<td><code>acidente_feridos_leves</code></td>
+<td>inteiro</td>
+<td>Total de feridos leves no acidente. Repete em todas as linhas do acidente.</td>
+</tr>
+<tr>
+<td><code>acidente_feridos_graves</code></td>
+<td>inteiro</td>
+<td>Total de feridos graves no acidente. Repete em todas as linhas do acidente.</td>
+</tr>
+<tr>
+<td><code>acidente_mortos</code></td>
+<td>inteiro</td>
+<td>Total de mortos no acidente. Repete em todas as linhas do acidente.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="o-veiculo">O veículo</h3>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Tipo</th>
+<th>Descrição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tipo_veiculo</code></td>
+<td>texto</td>
+<td>Tipo do veículo (ex.: <code>Automóvel</code>, <code>Motocicleta</code>, <code>Caminhão</code>). <code>Sem veículo</code> para pessoas que não estavam em um veículo; <code>Não Informado</code> quando a PRF não informou.</td>
+</tr>
+<tr>
+<td><code>fabricante</code></td>
+<td>texto</td>
+<td>Fabricante do veículo: a parte antes da primeira <code>/</code> da coluna <code>marca</code> do CSV original (ex.: <code>SCANIA</code>).</td>
+</tr>
+<tr>
+<td><code>modelo</code></td>
+<td>texto</td>
+<td>Modelo do veículo: a parte depois da primeira <code>/</code> da coluna <code>marca</code> (ex.: <code>R500 A6X4</code>).</td>
+</tr>
+<tr>
+<td><code>ano_fabricacao</code></td>
+<td>inteiro</td>
+<td>Ano de fabricação do veículo. Nulo quando não informado.</td>
+</tr>
+<tr>
+<td><code>idade_veiculo</code></td>
+<td>inteiro</td>
+<td>Idade do veículo no ano do acidente (<code>ano</code> − <code>ano_fabricacao</code>). Nula quando não há ano de fabricação ou o resultado é negativo.</td>
+</tr>
+<tr>
+<td><code>faixa_idade_veiculo</code></td>
+<td>texto</td>
+<td>Faixa da idade do veículo: <code>0-3 anos</code>, <code>4-10 anos</code>, <code>11-20 anos</code>, <code>21+ anos</code> ou <code>Não Informado</code>.</td>
+</tr>
+<tr>
+<td><code>veiculo_qtd_envolvidos</code></td>
+<td>inteiro</td>
+<td>Total de pessoas ligadas ao veículo. Repete em todas as linhas do veículo.</td>
+</tr>
+<tr>
+<td><code>veiculo_mortos</code></td>
+<td>inteiro</td>
+<td>Total de mortos ligados ao veículo. Repete em todas as linhas do veículo.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="a-pessoa">A pessoa</h3>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Tipo</th>
+<th>Descrição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tipo_envolvido</code></td>
+<td>texto</td>
+<td>Papel da pessoa no acidente (ex.: <code>Condutor</code>, <code>Passageiro</code>, <code>Pedestre</code>).</td>
+</tr>
+<tr>
+<td><code>estado_fisico</code></td>
+<td>texto</td>
+<td>Estado da pessoa após o acidente (ex.: <code>Ileso</code>, <code>Lesões Leves</code>, <code>Lesões Graves</code>, <code>Óbito</code>, <code>Não Informado</code>).</td>
+</tr>
+<tr>
+<td><code>idade</code></td>
+<td>inteiro</td>
+<td>Idade da pessoa, de 1 a 120. Nula quando não informada.</td>
+</tr>
+<tr>
+<td><code>faixa_etaria</code></td>
+<td>texto</td>
+<td>Faixa da idade: <code>0-17</code>, <code>18-24</code>, <code>25-34</code>, <code>35-44</code>, <code>45-59</code>, <code>60+</code> ou <code>Não Informado</code>.</td>
+</tr>
+<tr>
+<td><code>sexo</code></td>
+<td>texto</td>
+<td><code>Masculino</code>, <code>Feminino</code> ou <code>Não Informado</code> (o valor <code>Ignorado</code> da PRF vira <code>Não Informado</code>).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="controle">Controle</h3>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Tipo</th>
+<th>Descrição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>_atualizado_em</code></td>
+<td>timestamp</td>
+<td>Data e hora em que a linha foi gerada pelo job da gold.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="exemplos-de-consulta">Exemplos de consulta</h2>
+<p>Acidentes, mortos e índice de mortalidade por ano e UF:</p>
+<div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">ano</span><span class="p">,</span><span class="w"> </span><span class="n">uf</span><span class="p">,</span>
+<span class="w">       </span><span class="k">SUM</span><span class="p">(</span><span class="n">conta_acidente</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">qtd_acidentes</span><span class="p">,</span>
+<span class="w">       </span><span class="k">SUM</span><span class="p">(</span><span class="n">pessoa_obito</span><span class="p">)</span><span class="w">   </span><span class="k">AS</span><span class="w"> </span><span class="n">mortos</span><span class="p">,</span>
+<span class="w">       </span><span class="n">ROUND</span><span class="p">(</span><span class="k">SUM</span><span class="p">(</span><span class="n">pessoa_obito</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">100</span><span class="p">.</span><span class="mi">0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="k">SUM</span><span class="p">(</span><span class="n">conta_acidente</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">indice_mortalidade</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">obt_acidentes</span>
+<span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">ano</span><span class="p">,</span><span class="w"> </span><span class="n">uf</span><span class="p">;</span>
+</code></pre></div>
+<p>Veículos por tipo:</p>
+<div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">tipo_veiculo</span><span class="p">,</span><span class="w"> </span><span class="k">SUM</span><span class="p">(</span><span class="n">conta_veiculo</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">qtd_veiculos</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">obt_acidentes</span>
+<span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">tipo_veiculo</span><span class="p">;</span>
+</code></pre></div>
+<h2 id="colunas-da-atualizacao-incremental">Colunas da atualização incremental</h2>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Tipo</th>
+<th>Finalidade</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>chave_registro</code></td>
+<td>texto</td>
+<td>Identificar uma linha da OBT pelo tipo e pelo ID de pessoa, veículo ou acidente</td>
+</tr>
+<tr>
+<td><code>sk_veiculo</code></td>
+<td>texto</td>
+<td>Referenciar a versão do veículo utilizada na atualização do registro</td>
+</tr>
+<tr>
+<td><code>_hash_registro</code></td>
+<td>texto</td>
+<td>Comparar os atributos e evitar regravar uma linha sem alterações</td>
+</tr>
+</tbody>
+</table>
+<p>As versões completas dos atributos ficam em <code>dim_veiculo</code>. A OBT representa o
+estado corrigido dos fatos e não repete uma linha para cada versão histórica.
+<a href="../carga-incremental/">Detalhes do SCD2 e do controle incremental</a>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Voltar ao topo
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Rodapé" >
+        
+          
+          <a href="../arquitetura/" class="md-footer__link md-footer__link--prev" aria-label="Anterior: Arquitetura e pipeline">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Anterior
+              </span>
+              <div class="md-ellipsis">
+                Arquitetura e pipeline
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../carga-incremental/" class="md-footer__link md-footer__link--next" aria-label="Próximo: Histórico e carga incremental">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Próximo
+              </span>
+              <div class="md-ellipsis">
+                Histórico e carga incremental
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.footer", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "Mais 1 nesta p\u00e1gina", "search.result.more.other": "Mais # nesta p\u00e1gina", "search.result.none": "Nenhum resultado encontrado", "search.result.one": "1 resultado encontrado", "search.result.other": "# resultados encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
