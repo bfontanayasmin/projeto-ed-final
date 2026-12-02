@@ -8,7 +8,7 @@
             │
     transformacao_silver_para_gold     silver -> s3a://gold/prf/obt_acidentes/  (OBT)
             │
-    validacao_delta_lake               confere que as 22 tabelas do MinIO estão em Delta
+    validacao_delta_lake               confere que as 23 tabelas do MinIO estão em Delta
 
 A carga dos CSVs no Postgres fica fora do Airflow: ela roda sozinha na primeira
 subida do container do Postgres (scripts/sql em /docker-entrypoint-initdb.d).
@@ -100,7 +100,7 @@ with DAG(
         task_id="validacao_delta_lake",
         python_callable=spark_submit,
         op_kwargs={"script": "validar_delta.py"},
-        doc_md="Roda DESCRIBE DETAIL/HISTORY nas 22 tabelas e falha se alguma não estiver em Delta.",
+        doc_md="Roda DESCRIBE DETAIL/HISTORY nas 23 tabelas e falha se alguma não estiver em Delta.",
     )
 
     extracao >> bronze >> silver >> gold >> validacao

@@ -20,16 +20,10 @@ que fazem parte da versão consultada, incluindo as correções e exclusões.
 As duas métricas de volume são o **total de acidentes por mês** (gráfico de linha)
 e o **total de pessoas envolvidas por UF** (gráfico de barras). As contagens usam
 identificadores distintos. O painel tem quatro cartões de KPI na parte superior
-e dois gráficos abaixo, sem os dois cartões extras de totais.
+e dois gráficos abaixo.
 
 A redução dos indicadores de gravidade e da quantidade de acidentes é a direção
-de interesse para acompanhar a segurança viária. O grupo não definiu metas
-numéricas. Esses indicadores não são taxas por população, frota, tráfego ou
-quilômetros percorridos e não demonstram, sozinhos, que uma intervenção causou
-uma melhoria.
-
-Mortes por 100 acidentes não é porcentagem de acidentes: um acidente pode ter
-mais de uma morte e o indicador pode passar de 100.
+de interesse para acompanhar a segurança viária.
 
 ## Filtros e contagens
 
@@ -139,3 +133,4 @@ colunas da OBT já existentes antes da PR do histórico.
 - [Streamlit: gráficos Plotly](https://docs.streamlit.io/develop/api-reference/charts/st.plotly_chart)
 - [Delta Lake: leitura de tabelas](https://delta-io.github.io/delta-rs/latest/usage/loading-table/)
 - [Delta Lake: acesso ao armazenamento S3](https://delta-io.github.io/delta-rs/latest/integrations/object-storage/s3/)
+

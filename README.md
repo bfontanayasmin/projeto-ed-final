@@ -6,7 +6,7 @@ Projeto final da disciplina de Engenharia de Dados: um ambiente local de dados, 
 
 Construir uma pipeline de dados sobre acidentes nas rodovias federais brasileiras, desde a organização dos registros em um banco normalizado até a disponibilização de informações para análise. O projeto busca analisar a ocorrência e a gravidade dos acidentes em diferentes períodos e localidades.
 
-## Fluxo planejado
+## Fluxo dos dados
 
 ```mermaid
 flowchart TD
@@ -15,84 +15,63 @@ flowchart TD
     C --> D["MinIO: Bronze em Delta"]
     D --> E["MinIO: Silver em Delta"]
     E --> F["MinIO: Gold em Delta"]
-    F --> G["Consumo e dashboard"]
+    F --> G["Streamlit: dashboard"]
 ```
 
-O Apache Spark será responsável pelo processamento dos dados entre as camadas. O Databricks está previsto para disponibilizar os dados tratados para consumo; a integração com o MinIO está em definição. A ferramenta de orquestração e o agendamento serão documentados após a definição do grupo.
+O Apache Spark processa os dados entre as camadas, e o Apache Airflow orquestra
+as tarefas com agendamento diário. O dashboard em Streamlit lê diretamente a OBT
+Delta da Gold no MinIO, usando a biblioteca Python `deltalake`.
 
-O ambiente junta cinco peças:
+A Gold mantém o histórico SCD tipo 2 dos veículos e atualiza a OBT apenas para os
+acidentes afetados por mudanças. As etapas anteriores continuam lendo as tabelas
+completas da origem e gravando as camadas Landing, Bronze e Silver.
+
+O ambiente utiliza:
 
 - **PostgreSQL:** banco de dados de origem.
 - **MinIO:** object storage que faz o papel de data lake, com as tabelas em **Delta Lake**.
 - **Apache Spark:** cluster com um master e um worker para o processamento.
 - **Apache Airflow:** orquestra a pipeline numa DAG, com uma task por camada.
+- **Streamlit:** painel de uma página com quatro KPIs, duas métricas e filtros.
 - **Datasets:** os CSVs de acidentes, já versionados no repositório.
 
-> **Status:** em desenvolvimento. O `docker-compose.yml` configura os serviços, e os scripts SQL de normalização já estão no repositório. O `Dockerfile` e o `requirements.txt` ainda estão vazios, e os jobs de processamento da pipeline serão adicionados nas próximas etapas.
-Fluxo dos dados:
-
-```
-CSVs (Datasets/) ──COPY──▶ Postgres staging ──ETL 3FN──▶ Postgres schema prf ──Spark (JDBC)──▶ MinIO s3a://landing/prf/ (CSV)
-                                                                                                   │
-                                                                          s3a://bronze/prf/ (Delta) ◀──Spark──┘
-                                                                                   │
-            s3a://gold/prf/obt_acidentes/ ◀──Spark── s3a://silver/prf/{acidente,veiculo,envolvido}/ ◀──Spark──┘
-```
 
 | Camada | Onde | Formato | Modelo |
 |---|---|---|---|
 | Landing | `s3a://landing/prf/<tabela>/data_carga=<AAAA-MM-DD>/` | CSV (formato bruto da origem SQL) + `_schema.json` | Extração das 18 tabelas 3FN do schema `prf`, uma pasta por dia de carga |
 | Bronze | `s3a://bronze/prf/<tabela>/` | Delta | Cópia fiel da landing, com os tipos da origem e as colunas `_data_carga` e `_ingerido_em` |
 | Silver | `s3a://silver/prf/{acidente,veiculo,envolvido}/` | Delta, particionado por `ano` | 3 tabelas desnormalizadas, uma por grão |
-| Gold | `s3a://gold/prf/obt_acidentes/` | Delta, particionado por `ano` | OBT (One Big Table): uma tabela larga, 1 linha por pessoa envolvida |
+| Gold | `s3a://gold/prf/obt_acidentes/` | Delta, particionado por `ano` | OBT com os dados de acidente, veículo e pessoa; inclui linhas para veículos ou acidentes sem pessoas registradas |
+| Histórico na Gold | `s3a://gold/prf/dim_veiculo/` | Delta | Versões SCD tipo 2 dos veículos |
 
 A carga dos CSVs no Postgres acontece sozinha na primeira subida do container. Do Postgres em diante, a pipeline é a DAG `pipeline_acidentes_prf` do Airflow:
 
-```
-extracao_postgres_para_landing ──▶ ingestao_landing_para_bronze ──▶ transformacao_bronze_para_silver ──▶ transformacao_silver_para_gold ──▶ validacao_delta_lake
-```
+| Ordem | Tarefa |
+|---|---|
+| 1 | `extracao_postgres_para_landing` |
+| 2 | `ingestao_landing_para_bronze` |
+| 3 | `transformacao_bronze_para_silver` |
+| 4 | `transformacao_silver_para_gold` |
+| 5 | `validacao_delta_lake` |
 
-> **Status:** o Postgres sobe já com os CSVs carregados e normalizados (schema `prf`, 18 tabelas). O MinIO cria os buckets `landing`, `bronze`, `silver` e `gold`. A DAG do Airflow roda os jobs Spark de cada camada e, no fim, confere que as 22 tabelas do data lake estão em Delta.
+O Postgres sobe já com os CSVs carregados e normalizados (schema `prf`, 18 tabelas). O MinIO cria os buckets `landing`, `bronze`, `silver` e `gold`. A DAG do Airflow roda os jobs Spark de cada camada e, no fim, confere que as 23 tabelas do data lake estão em Delta.
 
 ## Estrutura do projeto
 
-```
-projeto-ed-final/
-├── docker-compose.yml          # PostgreSQL, MinIO, Spark (master e worker) e Airflow
-├── Dockerfile                  # imagem do Spark com hadoop-aws (s3a), driver JDBC do Postgres e Delta Lake
-├── conf/spark-defaults.conf    # endpoint do MinIO para o s3a e extensão do Delta
-├── airflow/dags/
-│   └── pipeline_acidentes_prf.py  # DAG: extração → silver → gold → validação Delta
-├── requirements.txt            # dependências Python para desenvolver os jobs fora do container
-├── .env.example                # modelo do .env
-├── .gitignore
-├── README.md
-├── Datasets/                   # CSVs de acidentes da PRF (montada no Postgres em /datasets)
-│   ├── acidentes2023/acidentes2023.csv
-│   ├── acidentes2024/acidentes2024.csv
-│   ├── acidentes2025/acidentes2025.csv
-│   └── acidentes2026/acidentes2026.csv
-├── docs/                # Documentação do projeto
-│   └── guia_dbeaver_normalizacao.md
-├── scripts/             # Montada em /opt/spark-apps; jobs Spark serão adicionados
-│   └── sql/             # Scripts de criação, carga e validação do banco normalizado
-└── lake/                # (ignorada no git) dados locais, montada em /opt/spark-data
-├── docs/
-│   └── guia_dbeaver_normalizacao.md   # modelo 3FN e execução manual pelo DBeaver
-├── scripts/                    # montada no Spark em /opt/spark-apps
-│   ├── postgres_para_landing.py # job: schema prf (Postgres) → s3a://landing/prf/ (CSV)
-│   ├── landing_para_bronze.py  # job: landing (CSV) → s3a://bronze/prf/ (Delta)
-│   ├── bronze_para_silver.py   # job: bronze → s3a://silver/prf/ (acidente, veiculo, envolvido)
-│   ├── silver_para_gold.py     # job: silver → s3a://gold/prf/obt_acidentes/ (OBT)
-│   ├── validar_delta.py        # job: confere que todas as tabelas do MinIO estão em Delta
-│   ├── lake_utils.py           # funções comuns de leitura/gravação Delta
-│   └── sql/                    # montada no Postgres em /docker-entrypoint-initdb.d
-│       ├── 01_ddl_schema_prf.sql
-│       ├── 02_carga_staging.sql        # COPY dos 4 CSVs para staging.acidentes_raw
-│       ├── 02_etl_normalizacao_prf.sql
-│       └── 03_validacao_criterios_prf.sql
-└── lake/                       # (ignorada no git) dados locais, montada em /opt/spark-data
-```
+| Local | Conteúdo |
+|---|---|
+| `docker-compose.yml` e `Dockerfile` | PostgreSQL, MinIO, Spark e Airflow |
+| `docker-compose.dashboard.yml` e `dashboard/` | Serviço do painel, leitura da Gold e cálculos dos indicadores |
+| `conf/` | Configuração do Spark, Delta e acesso ao MinIO |
+| `airflow/dags/` | DAG `pipeline_acidentes_prf` |
+| `Datasets/` | CSVs da PRF de 2023 a 2026 |
+| `scripts/sql/` | Criação, carga, normalização e validação do banco de origem |
+| `scripts/` | Jobs das camadas, validação Delta e carga incremental |
+| `tests/` | Testes do histórico, da carga incremental e do dashboard |
+| `docs/` e `mkdocs.yml` | Documentação com Material for MkDocs |
+| `requirements*.txt` | Dependências dos jobs, da documentação e dos testes |
+| `.env.example` | Modelo das variáveis de ambiente |
+| `lake/` | Pasta de trabalho local, ignorada pelo Git; os dados das camadas ficam no MinIO |
 
 Os scripts SQL de criação, carga e validação do banco normalizado estão em `scripts/sql/`. O modelo e as instruções de execução estão no [Guia de normalização e execução no DBeaver](docs/guia_dbeaver_normalizacao.md).
 
@@ -110,6 +89,7 @@ Todos os containers ficam na rede `ed-network` e se enxergam pelo nome do servi�
 | `airflow-scheduler` | `ed-airflow-scheduler` | `apache/airflow:2.10.5-python3.12` | - | Agenda e executa as tasks da DAG (LocalExecutor) |
 | `airflow-init` | `ed-airflow-init` | `apache/airflow:2.10.5-python3.12` | - | Cria o banco do Airflow e o usuário admin, depois termina |
 | `airflow-db` | `ed-airflow-db` | `postgres:16` | - | Metadados do Airflow (separado do banco de origem) |
+| `dashboard` | Gerado pelo Compose | Build de `dashboard/Dockerfile` | `8501` | Dashboard Streamlit com leitura direta da Gold |
 | `docker-proxy` | `ed-docker-proxy` | `tecnativa/docker-socket-proxy:v0.5.0` | - | Deixa o Airflow rodar `spark-submit` no `ed-spark-master`, liberando só a API de containers e exec |
 
 Volumes:
@@ -213,8 +193,8 @@ docker exec ed-airflow-scheduler airflow dags trigger pipeline_acidentes_prf
 | `extracao_postgres_para_landing` | `postgres_para_landing.py` | Lê as 18 tabelas do schema `prf` via JDBC e grava em CSV na landing, na pasta do dia (`data_carga={{ ds }}`) |
 | `ingestao_landing_para_bronze` | `landing_para_bronze.py` | Lê os CSVs da landing com os tipos da origem e grava cada tabela em Delta na bronze |
 | `transformacao_bronze_para_silver` | `bronze_para_silver.py` | Monta as 3 tabelas da silver |
-| `transformacao_silver_para_gold` | `silver_para_gold.py` | Monta a OBT da gold e confere os totais contra a silver |
-| `validacao_delta_lake` | `validar_delta.py` | Roda `DESCRIBE DETAIL` / `DESCRIBE HISTORY` nas 22 tabelas e falha se alguma não for Delta |
+| `transformacao_silver_para_gold` | `silver_para_gold.py` | Atualiza a OBT de forma incremental, mantém o histórico SCD2 e confere os totais contra a Silver |
+| `validacao_delta_lake` | `validar_delta.py` | Roda `DESCRIBE DETAIL` / `DESCRIBE HISTORY` nas 23 tabelas e falha se alguma não for Delta |
 
 A pipeline completa leva alguns minutos. O log de cada task (com a saída do Spark) fica no Airflow, em **Grid → task → Logs**.
 
@@ -249,9 +229,9 @@ docker exec -it ed-spark-master /opt/spark/bin/spark-submit --master spark://spa
 docker exec -it ed-spark-master /opt/spark/bin/spark-submit --master spark://spark-master:7077 /opt/spark-apps/silver_para_gold.py
 ```
 
-A gold é uma **OBT** (`s3a://gold/prf/obt_acidentes/`, particionada por `ano`): uma única tabela larga com os dados do acidente, do veículo e da pessoa na mesma linha. O grão é **1 linha por pessoa envolvida**. Veículos sem pessoa registrada e acidentes sem veículo nem pessoa também ganham uma linha cada, e a coluna `tipo_registro` diz qual é o caso.
+A Gold é uma **OBT** (`s3a://gold/prf/obt_acidentes/`, particionada por `ano`): uma única tabela larga com os dados do acidente, do veículo e da pessoa na mesma linha. O grão é **1 linha por pessoa envolvida**. Veículos sem pessoa registrada e acidentes sem veículo nem pessoa também ganham uma linha cada, e a coluna `tipo_registro` diz qual é o caso.
 
-Como os dados do acidente e do veículo se repetem nas linhas, some sempre pelas colunas de contagem 0/1:
+Como os dados do acidente e do veículo se repetem nas linhas, os contadores abaixo servem para totais em recortes que preservem a linha marcada. Se um filtro por pessoa ou veículo remover essa linha, use `COUNT(DISTINCT id_acidente)` e `COUNT(DISTINCT id_veiculo)`. O dashboard usa IDs distintos para evitar esse problema.
 
 | Para contar | Use |
 |---|---|
@@ -278,21 +258,14 @@ Para outros jobs, coloque o script em `scripts/` e troque o nome do arquivo no c
 docker compose down
 ```
 
-O comando acima mantém os dados. Para apagar também os volumes do Postgres e do MinIO, use `docker compose down -v`.
-
-Para recarregar só o Postgres do zero (por exemplo, depois de mudar um script em `scripts/sql`), sem apagar o MinIO:
+O comando acima mantém os dados. Se o dashboard estiver em execução, use:
 
 ```bash
-docker compose rm -sf postgres
+docker compose -f docker-compose.yml -f docker-compose.dashboard.yml stop
 ```
 
-```bash
-docker volume rm projeto-ed-final_postgres_data
-```
+A limpeza com `docker compose down -v` apaga os volumes e os dados persistidos. Não use essa limpeza entre as execuções da demonstração incremental.
 
-```bash
-docker compose up -d postgres
-```
 
 ## Datasets
 
@@ -342,27 +315,84 @@ df = (spark.read
       .csv("/opt/spark-data/acidentes2023.csv"))
 ```
 
-O caminho acima supõe que o CSV foi copiado para `lake/`, que é a pasta montada em `/opt/spark-data`. A pasta `Datasets/` não é montada nos containers.
+O caminho acima supõe que o CSV foi copiado para `lake/`, que é a pasta montada em `/opt/spark-data`. A pasta `Datasets/` é montada somente no PostgreSQL, em `/datasets`, para a carga inicial.
 
-## Próximos passos
+## Dashboard
 
-- [ ] Preencher o `Dockerfile` e o `requirements.txt`
-- [ ] Adicionar os jobs Spark à pasta `scripts/`
-- [ ] Configurar o Spark para ler e gravar no MinIO (`s3a://`, `hadoop-aws`)
-- [ ] Carregar os CSVs no PostgreSQL de origem
-- [ ] Adicionar um `.env.example` ao repositório
+O painel tem quatro cartões de KPI e dois gráficos, com filtros de período, UF e
+tipo de veículo. O período inicial cobre toda a Gold, de 01/01/2023 a 30/09/2026
+nos dados utilizados pelo grupo. O arquivo de 2026 é parcial.
 
-- [x] Implementar a extração do banco de origem para a Landing
-- [ ] Implementar e validar as camadas Bronze, Silver e Gold em Delta Lake
-- [ ] Implementar o histórico das dimensões com SCD tipo 2 e a carga incremental dos fatos
-- [ ] Configurar a orquestração e o agendamento da pipeline
-- [ ] Definir quatro KPIs e duas métricas e construir o dashboard de uma página
-- [ ] Validar a integração dos dados tratados com o Databricks
-- [ ] Publicar a documentação com MkDocs Material
+| Tipo | Indicador |
+|---|---|
+| KPI | Mortes por 100 acidentes |
+| KPI | Percentual de acidentes com mortes |
+| KPI | Percentual de pessoas com lesões graves |
+| KPI | Variação de acidentes em relação ao mesmo intervalo do ano anterior |
+| Métrica | Total de acidentes por mês |
+| Métrica | Total de pessoas envolvidas por UF |
+
+A variação usa a parte do ano mais recente presente na seleção. Com todo o
+histórico selecionado, compara janeiro a setembro de 2026 com janeiro a setembro
+de 2025. Os demais indicadores e os gráficos usam todo o período selecionado.
+
+Após a pipeline terminar com sucesso, suba o painel:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dashboard.yml up -d --build dashboard
+```
+
+Abra [http://localhost:8501](http://localhost:8501). Para a apresentação em uma
+única tela, use o navegador em tela cheia (F11). O serviço acessa o MinIO pela
+rede interna do Docker e usa as credenciais do `.env`.
+
+O painel lê `s3://gold/prf/obt_acidentes` com `deltalake`, respeitando o log Delta.
+Não existe servidor SQL intermediário. O PostgreSQL é o banco de origem da pipeline.
+
+[Detalhes dos indicadores e dos filtros](docs/dashboard.md).
+
+## Histórico e carga incremental
+
+A tabela `dim_veiculo` guarda as versões dos atributos do veículo. Quando há uma
+mudança, a versão anterior é encerrada e uma nova é criada, preservando o histórico.
+A OBT passa a referenciar a versão atual usada na correção.
+
+O controle `gold/prf/_controle/estado_silver` compara chaves e hashes para detectar
+inclusões, alterações e exclusões. A leitura da Silver continua completa, mas a
+OBT é recalculada somente para os acidentes afetados. Sem mudanças, seus registros
+não são regravados. O controle só é salvo depois da conferência dos totais.
+
+[Funcionamento, testes e limites da carga incremental](docs/carga-incremental.md).
+
+## Testes
+
+Com `uv` instalado e Java compatível com o Spark disponível para os testes de carga:
+
+```bash
+uv run --no-project --with-requirements requirements-test.txt python -m pytest -q tests/test_carga_incremental.py
+uv run --no-project --with-requirements requirements-test-dashboard.txt python -m pytest -q tests/test_dashboard.py
+```
+
+Os testes usam dados pequenos de teste e não acessam o banco ou os buckets do grupo.
+A integração com PostgreSQL, MinIO e Airflow é conferida pela execução da pipeline.
 
 ## Documentação
 
-O [guia de normalização e execução no DBeaver](docs/guia_dbeaver_normalizacao.md) documenta a preparação do banco de origem. A documentação completa será organizada com MkDocs Material, e o link do site será incluído após a publicação.
+A documentação utiliza Material for MkDocs e reúne arquitetura, modelo do banco,
+dicionário da OBT, execução, histórico, indicadores e demonstração.
+
+- [Site da documentação](https://bfontanayasmin.github.io/projeto-ed-final/).
+- [Arquivos da documentação](docs/index.md).
+- [Guia de normalização e execução no DBeaver](docs/guia_dbeaver_normalizacao.md).
+- [Execução e acessos](docs/execucao.md).
+- [Roteiro de demonstração](docs/demonstracao.md).
+- [Publicação da documentação](docs/publicacao.md).
+
+Para conferir o build:
+
+```bash
+uv run --no-project --with-requirements requirements-docs.txt mkdocs build --strict
+```
 
 ## Equipe
 
@@ -375,12 +405,7 @@ O [guia de normalização e execução no DBeaver](docs/guia_dbeaver_normalizaca
 ## Referência de organização e documentação
 
 [Modelo disponibilizado pelo professor para README, estrutura de pastas e MkDocs](https://github.com/jlsilva01/projeto-ed-satc).
-- [x] Preencher o `Dockerfile` e o `requirements.txt`
-- [x] Criar a pasta `scripts/` com os jobs Spark
-- [x] Configurar o Spark para ler e gravar no MinIO (`s3a://`, `hadoop-aws`)
-- [x] Carregar os CSVs no PostgreSQL de origem
-- [x] Adicionar um `.env.example` ao repositório
-- [x] Job da camada silver (bronze → `s3a://silver/`)
-- [x] Job da camada gold (OBT em `s3a://gold/prf/obt_acidentes/`)
-- [x] Gravar as camadas bronze, silver e gold em Delta Lake
-- [x] Orquestrar a pipeline no Airflow (DAG `pipeline_acidentes_prf`, uma task por camada)
+
+## Licença
+
+O código do projeto está sob a licença [MIT](LICENSE).

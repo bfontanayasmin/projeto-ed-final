@@ -36,6 +36,9 @@ Exemplos (Spark SQL / Databricks):
   SELECT uf, br, trecho_km_inicio, SUM(conta_acidente) AS acidentes, SUM(pessoa_obito) AS mortos
   FROM obt_acidentes WHERE br IS NOT NULL GROUP BY uf, br, trecho_km_inicio ORDER BY mortos DESC;
 
+A Gold recalcula apenas os acidentes que mudaram, comparando os hashes da Silver.
+A tabela dim_veiculo guarda o histórico SCD tipo 2. A coluna sk_veiculo liga a OBT
+à versão do veículo usada na atualização.
 Origem e destino são tabelas Delta. No Airflow é a task "transformacao_silver_para_gold"
 da DAG pipeline_acidentes_prf.
 
@@ -47,7 +50,8 @@ from pyspark.sql import SparkSession
 from pyspark.sql import Window
 from pyspark.sql import functions as F
 
-from lake_utils import gravar_delta, ler_delta
+from lake_utils import ler_delta
+from carga_incremental import executar_gold
 
 SILVER = "s3a://silver/prf"
 GOLD = "s3a://gold/prf"
@@ -78,12 +82,9 @@ COLUNAS_OBT = [
 ]
 
 
-def main():
-    spark = SparkSession.builder.appName("silver_para_gold").getOrCreate()
-    spark.conf.set("spark.sql.sources.partitionOverwriteMode", "static")
-
+def montar_obt(acidente, veiculo, envolvido):
     # --- silver, com prefixo nas medidas de cada grão ---------------------------
-    acidente = (ler_delta(spark, f"{SILVER}/acidente")
+    acidente = (acidente
                 .drop("tracado_via_lista", "_processado_em")
                 .withColumnRenamed("qtd_veiculos", "acidente_qtd_veiculos")
                 .withColumnRenamed("qtd_envolvidos", "acidente_qtd_envolvidos")
@@ -92,13 +93,13 @@ def main():
                 .withColumnRenamed("feridos_graves", "acidente_feridos_graves")
                 .withColumnRenamed("mortos", "acidente_mortos"))
 
-    veiculo = (ler_delta(spark, f"{SILVER}/veiculo")
+    veiculo = (veiculo
                .select("id_veiculo", "id_acidente", "tipo_veiculo", "fabricante", "modelo",
                        "ano_fabricacao", "idade_veiculo", "faixa_idade_veiculo",
                        F.col("qtd_envolvidos").alias("veiculo_qtd_envolvidos"),
                        F.col("mortos").alias("veiculo_mortos")))
 
-    envolvido = (ler_delta(spark, f"{SILVER}/envolvido")
+    envolvido = (envolvido
                  .select("id_pessoa", "id_acidente", "id_veiculo", "tipo_envolvido",
                          "estado_fisico", "idade", "faixa_etaria", "sexo"))
 
@@ -149,32 +150,17 @@ def main():
            .withColumn("_atualizado_em", F.current_timestamp())
            .select(*COLUNAS_OBT))
 
-    destino = f"{GOLD}/{NOME_OBT}"
-    gravada = gravar_delta(obt, destino, particionar_por="ano")
+    return obt
 
-    # --- conferência: a OBT tem de reproduzir os totais da silver ----------------
-    totais = gravada.agg(F.count("*").alias("linhas"),
-                         F.sum("conta_acidente").alias("acidentes"),
-                         F.sum("conta_veiculo").alias("veiculos"),
-                         F.sum("conta_pessoa").alias("pessoas"),
-                         F.sum("pessoa_obito").alias("mortos")).first()
-    esperado = {
-        "acidentes": acidente.count(),
-        "veiculos": veiculo.count(),
-        "pessoas": envolvido.count(),
-        "mortos": acidente.agg(F.sum("acidente_mortos")).first()[0],
-    }
-    print(f"[gold] {NOME_OBT} -> {destino} ({totais['linhas']} linhas)")
-    divergencias = []
-    for chave, valor in esperado.items():
-        ok = totais[chave] == valor
-        print(f"[gold]   {chave:<10} OBT={totais[chave]:>9}  silver={valor:>9}  {'ok' if ok else 'DIVERGENTE'}")
-        if not ok:
-            divergencias.append(chave)
 
-    spark.stop()
-    if divergencias:
-        raise SystemExit(f"OBT não bate com a silver em: {', '.join(divergencias)}")
+def main():
+    spark = SparkSession.builder.appName("silver_para_gold").getOrCreate()
+    try:
+        fontes = {nome: ler_delta(spark, f"{SILVER}/{nome}")
+                  for nome in ("acidente", "veiculo", "envolvido")}
+        executar_gold(spark, fontes, GOLD, montar_obt)
+    finally:
+        spark.stop()
 
 
 if __name__ == "__main__":
