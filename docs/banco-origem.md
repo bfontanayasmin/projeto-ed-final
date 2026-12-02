@@ -2,7 +2,8 @@
 
 O banco de origem utiliza **PostgreSQL**. Os registros dos CSVs são carregados em uma tabela de staging e organizados em um modelo normalizado no schema `prf`.
 
-O DBeaver é a ferramenta utilizada para acessar o PostgreSQL e executar os scripts SQL.
+O DBeaver permite acessar o PostgreSQL e executar os scripts SQL manualmente.
+No Docker, a carga inicial é executada automaticamente quando o volume do banco está vazio.
 
 ## Organização dos dados
 
@@ -27,6 +28,7 @@ Os arquivos estão em [scripts/sql](https://github.com/bfontanayasmin/projeto-ed
 | Arquivo | Finalidade |
 |---|---|
 | `01_ddl_schema_prf.sql` | Criar os schemas e a estrutura das tabelas |
+| `02_carga_staging.sql` | Carregar os CSVs de `Datasets/` na staging durante a primeira inicialização do PostgreSQL |
 | `02_etl_normalizacao_prf.sql` | Transformar e carregar os dados da staging no modelo normalizado |
 | `03_validacao_criterios_prf.sql` | Consultar contagens e conferir os critérios do banco de origem |
 
@@ -41,4 +43,5 @@ O [guia de normalização e execução no DBeaver](guia_dbeaver_normalizacao.md)
 - Contagens e consultas de validação registradas na implementação.
 
 O guia foi incorporado à navegação sem alterar seu conteúdo. As contagens nele registradas devem ser acompanhadas pelas evidências de execução na entrega.
+
 
