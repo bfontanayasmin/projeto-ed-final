@@ -75,6 +75,25 @@ O Postgres sobe já com os CSVs carregados e normalizados (schema `prf`, 18 tabe
 
 Os scripts SQL de criação, carga e validação do banco normalizado estão em `scripts/sql/`. O modelo e as instruções de execução estão no [Guia de normalização e execução no DBeaver](docs/guia_dbeaver_normalizacao.md).
 
+## Modelagem do banco de origem
+
+Os CSVs públicos da PRF são carregados e normalizados na **3ª Forma Normal (3FN)** no PostgreSQL, dentro do schema `prf`, resultando em **18 tabelas** organizadas em torno da entidade central `acidente`.
+
+![Diagrama entidade-relacionamento do schema prf](docs/assets/Diagrama_PRF.png)
+
+| Grupo | Tabelas | Papel no modelo |
+|---|---|---|
+| Núcleo do evento | `acidente`, `veiculo`, `envolvido` | Registros principais do acidente, dos veículos e das pessoas envolvidas (com `atualizado_em` para controle de mudanças) |
+| Localização | `uf`, `municipio` | Hierarquia geográfica vinculada ao acidente (`municipio` → `uf`) |
+| Estrutura da PRF | `regional_prf`, `delegacia_prf`, `uop_prf` | Hierarquia organizacional responsável pelo atendimento (`uop_prf` → `delegacia_prf` → `regional_prf`) |
+| Características do acidente | `causa_acidente`, `tipo_acidente`, `condicao_meteorologica` | Domínios de classificação do evento |
+| Traçado da via (N:N) | `tracado_via`, `acidente_tracado_via` | Tabela associativa para múltiplos traçados por acidente (ex.: `"Reta;Declive"`) |
+| Domínios de veículo | `tipo_veiculo`, `fabricante_veiculo`, `modelo_veiculo` | Classificação e hierarquia do veículo (`modelo_veiculo` → `fabricante_veiculo`) |
+| Domínios de pessoa | `tipo_envolvido`, `estado_fisico` | Papel e gravidade das lesões de cada pessoa envolvida |
+
+Os scripts SQL de criação, carga e validação estão em `scripts/sql/`, e os detalhes de execução constam no [Guia de normalização e execução no DBeaver](docs/guia_dbeaver_normalizacao.md).
+
+
 ## Serviços
 
 Todos os containers ficam na rede `ed-network` e se enxergam pelo nome do serviço.
