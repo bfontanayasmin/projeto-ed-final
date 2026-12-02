@@ -1,4 +1,5 @@
 site_name: Acidentes nas Rodovias Federais
+site_url: https://bfontanayasmin.github.io/projeto-ed-final/
 site_description: Projeto final de Engenharia de Dados com dados públicos da PRF.
 repo_name: bfontanayasmin/projeto-ed-final
 repo_url: https://github.com/bfontanayasmin/projeto-ed-final
@@ -37,7 +38,14 @@ nav:
       - Visão geral: banco-origem.md
       - Guia de normalização: guia_dbeaver_normalizacao.md
   - Arquitetura e pipeline: arquitetura.md
-  - Histórico e carga incremental: carga-incremental.md
+  - Gold e consumo:
+      - Dicionário da OBT: dicionario-obt.md
+      - Histórico e carga incremental: carga-incremental.md
+      - Dashboard e indicadores: dashboard.md
+  - Execução e apresentação:
+      - Execução e acessos: execucao.md
+      - Demonstração e validações: demonstracao.md
+      - Publicação do MkDocs: publicacao.md
   - Equipe: equipe.md
   - Referências: referencias.md
 
@@ -60,4 +68,5 @@ extra_css:
 
 extra:
   generator: false
+
 

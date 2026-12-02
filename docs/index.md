@@ -32,7 +32,7 @@ O projeto busca analisar a ocorrência e a gravidade dos acidentes em diferentes
 
 - **Arquitetura e pipeline**
 
-    Papel das ferramentas, DAG do Airflow e camadas Bronze, Silver e Gold em Delta Lake.
+    Papel das ferramentas, DAG do Airflow e camadas Landing, Bronze, Silver e Gold.
 
     [Ver o fluxo](arquitetura.md)
 
@@ -44,6 +44,27 @@ O projeto busca analisar a ocorrência e a gravidade dos acidentes em diferentes
 
 </div>
 
-!!! info "Projeto em desenvolvimento"
-    Esta documentação será atualizada conforme as etapas forem implementadas e validadas. A integração com o Databricks e os resultados analíticos serão detalhados após as definições do grupo.
+## Fluxo do projeto
 
+```mermaid
+flowchart TD
+    A["PostgreSQL: 18 tabelas normalizadas"] --> B["Landing: CSV no MinIO"]
+    B --> C["Bronze: Delta Lake"]
+    C --> D["Silver: dados tratados em Delta"]
+    D --> E["Gold: OBT e histórico SCD2"]
+    E --> F["Streamlit: quatro KPIs e duas métricas"]
+```
+
+O Airflow orquestra as cinco tarefas da pipeline com agendamento diário.
+O Spark realiza a extração e as transformações; o MinIO armazena os arquivos.
+O Streamlit consulta a Gold diretamente, interpretando a tabela Delta com a
+biblioteca `deltalake`.
+
+## Consultar a documentação
+
+- [Execução e acessos](execucao.md): preparar o ambiente, rodar a DAG e abrir o painel.
+- [Dicionário da Gold](dicionario-obt.md): grão, atributos e cuidados com as contagens.
+- [Histórico e carga incremental](carga-incremental.md): versões dos veículos e atualização da OBT.
+- [Dashboard e indicadores](dashboard.md): fórmulas, filtros e comparação anual.
+- [Demonstração e validações](demonstracao.md): roteiro para apresentar a jornada dos dados.
+- [Publicação do MkDocs](publicacao.md): build e publicação pelo responsável do grupo.

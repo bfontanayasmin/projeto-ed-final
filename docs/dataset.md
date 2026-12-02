@@ -4,7 +4,8 @@
 
 O projeto utiliza os dados públicos da Polícia Rodoviária Federal (PRF) sobre acidentes nas rodovias federais brasileiras.
 
-Os arquivos de 2023, 2024, 2025 e 2026 estão disponíveis na pasta [Datasets do repositório](https://github.com/bfontanayasmin/projeto-ed-final/tree/main/Datasets). A identificação exata da versão e do endereço de download será acrescentada ao registro da fonte.
+Os arquivos de 2023, 2024, 2025 e 2026 estão disponíveis na pasta [Datasets do repositório](https://github.com/bfontanayasmin/projeto-ed-final/tree/main/Datasets). A fonte de referência é o [portal de dados abertos da PRF](https://www.gov.br/prf/pt-br/acesso-a-informacao/dados-abertos/dados-abertos-da-prf), no conjunto de acidentes agrupados por pessoa.
+Os arquivos versionados no repositório definem o recorte usado nesta entrega; a data da coleta original não está registrada.
 
 ## Período e volume
 
@@ -53,4 +54,5 @@ Os dados incluem identificadores do acidente, veículo e pessoa, além de:
 - Identificação da unidade da PRF.
 
 As regras de separação desses dados no banco são descritas no [guia de normalização](guia_dbeaver_normalizacao.md).
+
 

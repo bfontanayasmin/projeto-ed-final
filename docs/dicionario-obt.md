@@ -25,6 +25,12 @@ Como os dados do acidente se repetem em todas as linhas dele, **nunca conte linh
 
 As colunas `acidente_*` e `veiculo_*` são totais já prontos do acidente ou do veículo e se repetem em várias linhas. Elas servem para filtrar (por exemplo, "acidentes com mais de 3 veículos"), não para somar.
 
+!!! note "Contagens com filtros"
+    Os contadores 0/1 só preservam os totais quando a linha marcada continua no recorte.
+    Filtros por pessoa ou tipo de veículo podem remover essa linha. Para esses casos,
+    conte IDs distintos de acidente e veículo. O dashboard usa esse critério.
+
+
 ## Colunas
 
 ### Identificação e tipo da linha
@@ -145,3 +151,16 @@ SELECT tipo_veiculo, SUM(conta_veiculo) AS qtd_veiculos
 FROM obt_acidentes
 GROUP BY tipo_veiculo;
 ```
+
+
+## Colunas da atualização incremental
+
+| Coluna | Tipo | Finalidade |
+|---|---|---|
+| `chave_registro` | texto | Identificar uma linha da OBT pelo tipo e pelo ID de pessoa, veículo ou acidente |
+| `sk_veiculo` | texto | Referenciar a versão do veículo utilizada na atualização do registro |
+| `_hash_registro` | texto | Comparar os atributos e evitar regravar uma linha sem alterações |
+
+As versões completas dos atributos ficam em `dim_veiculo`. A OBT representa o
+estado corrigido dos fatos e não repete uma linha para cada versão histórica.
+[Detalhes do SCD2 e do controle incremental](carga-incremental.md).
