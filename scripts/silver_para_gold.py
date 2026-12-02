@@ -1,5 +1,5 @@
 """Camada gold em OBT (One Big Table): junta as 3 tabelas da silver numa única
-tabela larga, no menor grão disponível, pronta para dashboards, SQL e Databricks.
+tabela larga, no menor grão disponível, pronta para dashboards e consultas SQL.
 
 Origem:  s3a://silver/prf/{acidente,veiculo,envolvido}/
 Destino: s3a://gold/prf/obt_acidentes/        (particionado por ano)
@@ -21,7 +21,7 @@ todas as linhas do veículo. Por isso a OBT tem colunas de contagem 0/1:
   pessoa_ilesa, pessoa_ferido_leve, pessoa_ferido_grave, pessoa_obito
                   1 quando a pessoa da linha está nesse estado (0 nas demais)
 
-Exemplos (Spark SQL / Databricks):
+Exemplos (Spark SQL):
   -- acidentes, mortos e índice de mortalidade por ano e UF
   SELECT ano, uf,
          SUM(conta_acidente)                              AS qtd_acidentes,
